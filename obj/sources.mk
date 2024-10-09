@@ -1,0 +1,39 @@
+################################################################################
+# MRS Version: 1.9.2
+# 自动生成的文件。不要编辑！
+################################################################################
+
+ELF_SRCS := 
+OBJ_SRCS := 
+S_SRCS := 
+ASM_UPPER_SRCS := 
+ASM_SRCS := 
+C_SRCS := 
+S_UPPER_SRCS := 
+O_SRCS := 
+ASM_UPPER_DEPS := 
+OBJS := 
+SECONDARY_FLASH := 
+SECONDARY_LIST := 
+SECONDARY_SIZE := 
+ASM_DEPS := 
+S_DEPS := 
+S_UPPER_DEPS := 
+C_DEPS := 
+
+# Every subdirectory with source files must be described here
+SUBDIRS := \
+RVMSIS \
+Startup \
+StdPeriphDriver \
+User \
+User/MultiButton \
+User/driver \
+User/e3mu \
+ble \
+ble/ble_hal \
+ble/ble_lib \
+ble/ble_mode/ble_multiCentPeri \
+ble/ble_ota \
+ble/ble_profile \
+

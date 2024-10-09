@@ -1,0 +1,268 @@
+#include "main.h"
+
+#define HANDLE_TICK 100  // ms
+#define UART_DIR_OUT GPIOA_SetBits(GPIO_Pin_10)
+#define UART_DIR_IN GPIOA_ResetBits(GPIO_Pin_10)
+
+typedef struct {
+  u8 head;           /* 起始字符 0xA6 */
+  u8 len;            /* 不含本字节数据长度 */
+  u8 product_id;     /* 产品类型 ID */
+  u8 run_status_set; /* 机器运行状态 */
+  u8 fuel_type;      /* 燃油类型 */
+  u8 temp_l;         /* 加热温度下限 */
+  u8 temp_h;         /* 加热温度上限 */
+  u8 oil_l;          /* 最小泵油量 */
+  u8 oil_h;          /* 最大泵油量 */
+  u16 fanspd_l;      /* 最小风速 */
+  u16 fanspd_h;      /* 最大风速 */
+  u8 vol_work;       /* 工作电压 */
+  u8 ignition_power; /* 点火塞功率 */
+  u8 temp_type;      /* 控温类型 */
+  u8 power_level;    /*输出功率级别*/
+  u8 work_time;      /* 工作时间 */
+  u16 altitude;      /* 海拔高度 */
+  u8 heat_type;      /* 加热状态类型 */
+  u8 r[2];           /* 保留 */
+  u8 cnt;            /* 发送次数计数值 */
+  u16 check;         /* 校验码 */
+} __attribute__((packed)) mb_water_send_frame_t;
+void mb_water_send_frame_init(mb_water_send_frame_t* f);
+typedef struct {
+  u8 head;                /* 起始字符 0x76 */
+  u8 len;                 /* 不含本字节数据长度 */
+  u8 run_status_set;      /* 机器运行状态 */
+  u8 temp_env;            /* 环境温度 */
+  u8 temp_set;            /* 设定温度 */
+  u8 oil_l;               /* 最小泵油量 */
+  u8 oil_h;               /* 最大泵油量 */
+  u16 fanspd_l;           /* 最小风速 */
+  u16 fanspd_h;           /* 最大风速 */
+  u8 vol_work;            /* 工作电压 */
+  u8 fuel_type;           /* 燃油类型 */
+  u8 temp_type;           /* 控温类型 */
+  u8 temp_l;              /* 加热温度下限 */
+  u8 temp_h;              /* 加热温度上限 */
+  u8 ignition_power;      /* 点火塞功率 */
+  u8 oilpump_status_set;  /* 手动泵油开关 */
+  u8 temp_shell_overheat; /* 壳体过热保护温度 */
+  u8 mb_param_can_change; /* 是否可更改主板参数 */
+  u16 altitude;           /* 海拔高度 */
+  u16 check;              /* 校验码 */
+} __attribute__((packed)) mb_wind_send_frame_t;
+void mb_wind_send_frame_init(mb_wind_send_frame_t* f);
+
+// typedef struct {
+//   u8 head;            /* 起始字符 0x76 */
+//   u8 len;             /* 不含本字节数据长度 */
+//   u8 run_status_get;  /* 机器运行状态 */
+//   u8 error;           /* 故障码 */
+//   u16 vol;            /* 实时电压 */
+//   u16 fanspd;         /* 实时风速 */
+//   u16 fanvol;         /* 实时风扇电压 */
+//   u16 temp_shell;     /* 实时壳体温度 */
+//   u16 ignition_power; /* 实时点火塞功率 */
+//   u16 ignition_curr;  /* 实时点火塞电流 */
+//   u8 oilrate;         /* 实时油泵速率 */
+//   u8 reserve1[3];     /* 保留 */
+//   u8 oilpercent;      /* 实时油量百分比 */
+//   u8 reserve2;        /* 保留 */
+//   u16 check;          /* 校验码 */
+// } __attribute__((packed)) mb_wind_recv_frame_t;
+void mb_wind_recv_frame_parse(mb_wind_recv_frame_t* f, u8* raw);
+
+struct {
+  u8 send_gap;
+  u8 turn_in_cnt;
+} uart_status;
+
+// mb_water_send_frame_t f = {
+//     .head = 0x6A, .len = 24, .product_id = 0, .cmd = 0,
+//    .fuel_type,
+//    .temp_l,
+//    .temp_h,
+//    .oil_l,
+//    .oil_h,
+//    .fanspd_l,
+//    .fanspd_h,
+//    .vol_work,
+//    .ignition_power,
+//    .temp_type,
+//    .power_level,
+//    .work_time,
+//    .altitude,
+//    .heat_type,
+//    .r[2],
+//    .cnt,
+//    .check,
+// };
+
+mb_wind_send_frame_t fw = {
+    .head = 0x76,
+    .len = 22,
+    .run_status_set = 0,
+    .temp_env = 0,
+    .temp_set = 30,
+    .oil_l = 15,
+    .oil_h = 55,
+    .fanspd_l = SWAP16(1550),
+    .fanspd_h = SWAP16(4500),
+    .vol_work = 240,
+    .fuel_type = 0xFF,
+    .temp_type = 0x32,
+    .temp_l = 8,
+    .temp_h = 35,
+    .ignition_power = 5,
+    .oilpump_status_set = 0,
+    .temp_shell_overheat = 250,
+    .mb_param_can_change = 0x47,
+    .altitude = SWAP16(0),
+};
+
+mb_wind_recv_frame_t mbfr;
+
+void mb_send(void) {
+  UART_DIR_OUT;
+  fw.check = SWAP16(crc16_modbus(&fw, sizeof(fw) - 2));
+  UART1_SendString(&fw, sizeof(fw));
+}
+
+void uart_init(void) {
+  GPIOA_SetBits(bTXD1);
+  GPIOA_ModeCfg(bRXD1, GPIO_ModeIN_PU);  // RXD-配置上拉输入
+  GPIOA_ModeCfg(bTXD1, GPIO_ModeOut_PP_5mA);
+  GPIOA_ModeCfg(GPIO_Pin_10, GPIO_ModeOut_PP_5mA);
+  UART1_DefInit();
+  UART_DIR_IN;
+  UART1_BaudRateCfg(25000);
+  UART1_ByteTrigCfg(UART_7BYTE_TRIG);
+  UART1_INTCfg(ENABLE, RB_IER_RECV_RDY | RB_IER_LINE_STAT);
+  PFIC_EnableIRQ(UART1_IRQn);
+  //  uart1
+}
+
+static void mb_start_sending(void) {
+  UART_DIR_OUT;
+  uart_status.turn_in_cnt = 2;
+}
+
+void mb_turn_in_handle(void) {
+  APPROACH_ZERO(uart_status.turn_in_cnt);
+  if (uart_status.turn_in_cnt == 0) UART_DIR_IN;
+}
+
+uint16_t user_rx_buffer_length_mask = 1024 - 1;
+uint16_t user_rx_buffer_write_index = 0;
+uint8_t uart_rx_buffer[1024];
+
+void mb_handle(void) {
+  if (uart_status.send_gap-- == 0) {
+    uart_status.send_gap = 3;
+    mb_start_sending();
+    mb_send();
+    user_rx_buffer_write_index = 0;
+  }
+}
+
+u8 _is_power_off(void) {
+  if (mbfr.run_status_get == 1 || mbfr.run_status_get == 2 ||
+      mbfr.run_status_get == 3 || mbfr.run_status_get == 4 ||
+      mbfr.run_status_get == 5) {  // on
+    return 0;
+  } else if (mbfr.run_status_get == 0 || mbfr.run_status_get == 6 ||
+             mbfr.run_status_get == 7 || mbfr.run_status_get == 8) {  // off
+    return 1;
+  }
+}
+
+void run_status_set_clr(void) {
+  if (!_is_power_off() && fw.run_status_set == Old_PowerOn) {
+    fw.run_status_set = Old_Null;
+    WT588F_Play_Index(2);
+  } else if (_is_power_off() && fw.run_status_set == Old_PowerOff) {
+    fw.run_status_set = Old_Null;
+    WT588F_Play_Index(5);
+  }
+}
+
+__INTERRUPT
+__HIGH_CODE
+void UART1_IRQHandler(void) {
+  switch (UART1_GetITFlag()) {
+    case UART_II_LINE_STAT:  // 线路状态错误
+      UART1_GetLinSTA();
+      break;
+    case UART_II_RECV_RDY:
+    case UART_II_RECV_TOUT:
+      while (R8_UART1_RFC) {
+        uart_rx_buffer[user_rx_buffer_write_index &
+                       user_rx_buffer_length_mask] = R8_UART1_RBR;
+        user_rx_buffer_write_index += 1;
+      }
+      mb_wind_recv_frame_parse(&mbfr, uart_rx_buffer);
+      run_status_set_clr();
+      break;
+    default:
+      break;
+  }
+}
+
+u16 get_temp_shell(void) { return mbfr.temp_shell; }
+u16 get_vol(void) { return mbfr.vol; }
+u8 is_error(void) { return mbfr.error > 1; }
+u8 get_error(void) { return mbfr.error >= 1 ? mbfr.error - 1 : mbfr.error; }
+u8 is_run_status_set_on(void) {
+  return fw.run_status_set == Old_PowerOn ? 1 : 0;
+}
+u8 is_power_off(void) {
+  if (_is_power_off())
+    return 1;
+  else
+    return 0;
+}
+
+void mb_oilpump_set(u8 is_on) {
+  if (is_on)
+    fw.oilpump_status_set = Old_PumpOil;
+  else
+    fw.oilpump_status_set = Old_ExitPumpOil;
+}
+u8 get_mb_oilpump_status_set(void) {
+  if (fw.oilpump_status_set == Old_PumpOil)
+    return 1;
+  else if (fw.oilpump_status_set == Old_ExitPumpOil)
+    return 0;
+}
+u8 is_mb_oilpump(void) { return mbfr.oilrate == 0 ? 0 : 1; }
+
+void mb_power_on(void) { fw.run_status_set = Old_PowerOn; }
+void mb_power_off(void) { fw.run_status_set = Old_PowerOff; }
+void mb_power_change(void) {
+  if (is_power_off())
+    mb_power_on();
+  else
+    mb_power_off();
+}
+
+void mb_wind_recv_frame_parse(mb_wind_recv_frame_t* f, u8* raw) {
+  mb_wind_recv_frame_t* p = (mb_wind_recv_frame_t*)raw;
+
+  u16 check = SWAP16(crc16_modbus(raw, sizeof(mb_wind_recv_frame_t) - 2));
+  if (p->check != check) return;
+
+  f->head = p->head;
+  f->len = p->len;
+  f->run_status_get = p->run_status_get;
+  f->error = p->error;
+  f->vol = SWAP16(p->vol);
+  f->fanspd = SWAP16(p->fanspd);
+  f->fanvol = SWAP16(p->fanvol);
+  f->temp_shell = SWAP16(p->temp_shell);
+  f->ignition_power = SWAP16(p->ignition_power);
+  f->ignition_curr = SWAP16(p->ignition_curr);
+  f->oilrate = p->oilrate;
+  f->reserve1[3];
+  f->oilpercent = p->oilpercent;
+  f->reserve2;
+  f->check = SWAP16(p->check);
+}
