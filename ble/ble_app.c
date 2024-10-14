@@ -34,7 +34,13 @@ void ble_frame_process(const u8 *data, size_t len) {
         // set ftr->temp_type
         temp_type_set(ftr->temp_type == 1 ? TEMP_TYPE_MAMUAL : TEMP_TYPE_AUTO);
         // set ftr->temp_set
+        u8 fore_temp = flash.temp_set;
         set_temp_set(ftr->temp_set);
+        if (flash.temp_set > fore_temp)
+          WT588F_Play_Index(3);
+        else if (flash.temp_set < fore_temp)
+          WT588F_Play_Index(4);
+        break;
       }
 
       frame_5A_t ftw;

@@ -4,15 +4,9 @@ static inline u8 get_temp_set(void) { return flash.temp_set; }
 
 static inline void set_temp_set(u8 temp) {
   if (temp > 35 || temp < 8) return;
-  u8 last_temp_set = flash.temp_set;
   flash.temp_set = temp;
   temp_set_is_changed();
   flash_save();
-  if (flash.temp_set > last_temp_set) {
-    WT588F_Play_Index(3);
-  } else if (flash.temp_set < last_temp_set) {
-    WT588F_Play_Index(4);
-  }
 }
 static inline void temp_set_change(i8 change) {
   u8 last_temp_set = flash.temp_set;
@@ -42,9 +36,11 @@ static inline void temp_type_change(void) {
   WT588F_Play_Index(flash.temp_type == TEMP_TYPE_AUTO ? 19 : 18);
 }
 static inline void temp_type_set(u8 type) {
+  if (flash.temp_type != type)
+    WT588F_Play_Index(type == TEMP_TYPE_AUTO ? 19 : 18);
+
   if (type == TEMP_TYPE_AUTO || type == TEMP_TYPE_MAMUAL)
     flash.temp_type = type;
-  WT588F_Play_Index(flash.temp_type == TEMP_TYPE_AUTO ? 19 : 18);
 }
 
 static inline void language_change(void) {
@@ -64,7 +60,9 @@ static inline u8 get_rf_protocal(void) { return flash.rf_protocal; }
 void mb_oilpump_set(u8 is_on);
 u8 get_mb_oilpump_status(void);
 
-static inline void sound_mute_change(void) {}
+static inline void sound_mute_change(void) {
+  AudioData.AudioSwitch = 0xAA - AudioData.AudioSwitch;
+}
 
 u8 is_power_off(void);
 void mb_power_on(void);

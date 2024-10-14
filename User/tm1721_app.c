@@ -180,7 +180,7 @@ void W_DEFAULT_BG_disp(void) {
   if (!is_power_off()) W_FAN_rotate_disp();
   if (is_mb_oilpump()) W_OILPUMP_disp();
   if (get_timing_on_en() || get_timing_off_en()) W_CLOCK_disp();
-  if(flash.rf_addr) W_RF_disp();
+  W_RF_disp();
 }
 
 void W_FAN_disp(void) {
@@ -210,10 +210,30 @@ void W_MOUNTAIN_disp(void) { SET(8, BIT1); }
 void W_TEMP_SHELL_disp(void) { SET(9, 1); }
 
 void W_RF_disp(void) {
-  SET(8, BIT7);
-  SET(8, BIT8);
-  SET(9, BIT3);
-  SET(9, BIT4);
+  if (is_rf_paring()) {
+    SET(8, BIT8);
+    SET(9, BIT3);
+    SET(9, BIT4);
+    SET(8, BIT7);
+
+    static u8 i;
+    CYCLE_0(i, 80);
+    BETWEEN(i, 1, 20) {
+      CLR(9, BIT3);
+      CLR(9, BIT4);
+      CLR(8, BIT8);
+    }
+    BETWEEN(i, 21, 41) {
+      CLR(9, BIT3);
+      CLR(9, BIT4);
+    }
+    BETWEEN(i, 41, 60) { CLR(9, BIT3); }
+  } else if (flash.rf_addr) {
+    SET(8, BIT8);
+    SET(9, BIT3);
+    SET(9, BIT4);
+    SET(8, BIT7);
+  }
 }
 
 void W_CLOCK_disp(void) { SET(8, BIT5); }

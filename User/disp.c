@@ -216,10 +216,17 @@ void PAGE_MAIN_update(evt_t evt) {
       break;
     case MAIN_VOL:
       MAIN_st.src = get_vol();
-      w_num_clr(0);
-      w_num_set(1, MAIN_st.src / 100);
-      w_num_set(2, MAIN_st.src / 10 % 10);
-      w_num_set(3, MAIN_st.src % 10);
+      if (MAIN_st.src <= 99) {
+        w_num_clr(0);
+        w_num_clr(1);
+        w_num_set(2, MAIN_st.src / 10 % 10);
+        w_num_set(3, MAIN_st.src % 10);
+      } else {
+        w_num_clr(0);
+        w_num_set(1, MAIN_st.src / 100);
+        w_num_set(2, MAIN_st.src / 10 % 10);
+        w_num_set(3, MAIN_st.src % 10);
+      }
       W_dot_2_disp();
       W_V_disp();
       break;
@@ -227,13 +234,19 @@ void PAGE_MAIN_update(evt_t evt) {
       W_MOUNTAIN_disp();
       MAIN_st.src = get_altitude();
       // 21400 = 2140.0
-      if (MAIN_st.src / 10 < 99) {
+      if (MAIN_st.src / 10 <= 9) {
+        w_num_clr(0);
+        w_num_clr(1);
+        w_num_set(2, MAIN_st.src / 10 % 10);
+        w_num_set(3, MAIN_st.src % 10);
+        W_dot_2_disp();
+      } else if (MAIN_st.src / 10 <= 99) {
         w_num_clr(0);
         w_num_set(1, MAIN_st.src / 100);
         w_num_set(2, MAIN_st.src / 10 % 10);
         w_num_set(3, MAIN_st.src % 10);
         W_dot_2_disp();
-      } else if (MAIN_st.src / 10 < 999) {
+      } else if (MAIN_st.src / 10 <= 999) {
         w_num_set(0, MAIN_st.src / 1000);
         w_num_set(1, MAIN_st.src / 100 % 10);
         w_num_set(2, MAIN_st.src / 10 % 10);
@@ -276,7 +289,10 @@ void PAGE_MAIN_update(evt_t evt) {
   W_NUM_disp();
 }
 
-void PAGE_MAIN_exit(evt_t evt) { tm1721_ram_clear(); }
+void PAGE_MAIN_exit(evt_t evt) {
+  tm1721_write_pwm(0);
+  tm1721_ram_clear();
+}
 
 void PAGE_MAIN_input(evt_t evt) {
   u8 btn_id = evt.pl1;
@@ -299,9 +315,6 @@ void PAGE_MAIN_input(evt_t evt) {
           break;
         case LONG_PRESS_START:
           page_jump_to(btn_id == BTN_UP ? PAGE_REMOTE : PAGE_OILPUMP);
-          if (btn_id == PAGE_REMOTE) {
-            WT588F_Play_Index(16);
-          }
           break;
       }
       break;
@@ -375,11 +388,14 @@ void PAGE_REMOTE_input(evt_t evt) {
       }
       break;
     case BTN_ENTER:
-      switch (pevt) {
-        case PRESS_REPEAT:
-          page_jump_to(PAGE_MAIN);
-          break;
-      }
+      // switch (pevt) {
+      //   case PRESS_REPEAT:
+      page_jump_to(PAGE_MAIN);
+      //     break;
+      // }
+      break;
+    case BTN_POWERON:
+      page_jump_to(PAGE_MAIN);
       break;
   }
 }
@@ -426,11 +442,14 @@ void PAGE_OILPUMP_input(evt_t evt) {
       }
       break;
     case BTN_ENTER:
-      switch (pevt) {
-        case PRESS_REPEAT:
-          page_jump_to(PAGE_MAIN);
-          break;
-      }
+      // switch (pevt) {
+      //   case PRESS_REPEAT:
+      page_jump_to(PAGE_MAIN);
+      //     break;
+      // }
+      break;
+    case BTN_POWERON:
+      page_jump_to(PAGE_MAIN);
       break;
   }
 }

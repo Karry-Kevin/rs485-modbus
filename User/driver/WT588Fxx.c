@@ -78,6 +78,7 @@ void WT588F_Play_Initial(void) {
     // ������������������
     GPIO_WT588F_CLK_H;
     GPIO_WT588F_SDA_H;
+    Line_IIC_WT588F(AudioData.AudioVolume);
 }
 
 /*********************************************************************************************/
@@ -151,15 +152,15 @@ void WT588F_AudioPlay(void) {
         audio_index += AudioData.AudioIndex; //���ϲ��ŵ�ַ
         // if (GPIO_WT588F_BUSY_IN == 1) {
         if (1) {
-            Line_IIC_WT588F(0xFE); //ֹͣ���ŵ�ǰ����
-            DelayMs(3);
+            // Line_IIC_WT588F(0xFE); //ֹͣ���ŵ�ǰ����
+            // DelayMs(3);
 
 //            Audio_Flag = 1;
 //            tmos_start_task(halTaskID, TIM_3MS_EVENT, MS1_TO_SYSTEM_TIME(3)); //��ʱ3ms
 //            return;
 //AUDIO_1:
-            Line_IIC_WT588F(AudioData.AudioVolume); //����
-            DelayMs(3);
+            // Line_IIC_WT588F(AudioData.AudioVolume); //����
+            // DelayMs(3);
 //            Audio_Flag = 2;
 //            tmos_start_task(halTaskID, TIM_3MS_EVENT, MS1_TO_SYSTEM_TIME(3)); //��ʱ3ms
 //            return;

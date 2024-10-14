@@ -101,28 +101,29 @@ mb_wind_send_frame_t fw = {
     .head = 0x76,
     .len = 22,
     .run_status_set = 0,
-    .temp_env = 0,
-    .temp_set = 30,
-    .oil_l = 15,
-    .oil_h = 55,
-    .fanspd_l = SWAP16(1550),
-    .fanspd_h = SWAP16(4500),
-    .vol_work = 240,
-    .fuel_type = 0xFF,
-    .temp_type = 0x32,
-    .temp_l = 8,
-    .temp_h = 35,
-    .ignition_power = 5,
+    // .temp_env = 0,
+    // .temp_set = 30,
+    // .oil_l = 15,
+    // .oil_h = 55,
+    // .fanspd_l = SWAP16(1550),
+    // .fanspd_h = SWAP16(4500),
+    // .vol_work = 240,
+    // .fuel_type = 0xFF,
+    // .temp_type = 0x32,
+    // .temp_l = 8,
+    // .temp_h = 35,
+    // .ignition_power = 5,
     .oilpump_status_set = 0,
     .temp_shell_overheat = 250,
     .mb_param_can_change = 0x47,
-    .altitude = SWAP16(0),
+    // .altitude = SWAP16(0),
 };
 
 mb_wind_recv_frame_t mbfr;
 
 void mb_send(void) {
   UART_DIR_OUT;
+  mb_wind_send_frame_init(&fw);
   fw.check = SWAP16(crc16_modbus(&fw, sizeof(fw) - 2));
   UART1_SendString(&fw, sizeof(fw));
 }
@@ -179,7 +180,8 @@ void run_status_set_clr(void) {
   if (!_is_power_off() && fw.run_status_set == Old_PowerOn) {
     fw.run_status_set = Old_Null;
     WT588F_Play_Index(2);
-  } else if (_is_power_off() && fw.run_status_set == Old_PowerOff) {
+  }
+  if (_is_power_off() && fw.run_status_set == Old_PowerOff) {
     fw.run_status_set = Old_Null;
     WT588F_Play_Index(5);
   }
@@ -235,13 +237,39 @@ u8 get_mb_oilpump_status_set(void) {
 }
 u8 is_mb_oilpump(void) { return mbfr.oilrate == 0 ? 0 : 1; }
 
-void mb_power_on(void) { fw.run_status_set = Old_PowerOn; }
-void mb_power_off(void) { fw.run_status_set = Old_PowerOff; }
+void mb_power_on(void) {
+  if (_is_power_off()) fw.run_status_set = Old_PowerOn;
+}
+void mb_power_off(void) {
+  if (!_is_power_off()) fw.run_status_set = Old_PowerOff;
+}
 void mb_power_change(void) {
   if (is_power_off())
     mb_power_on();
   else
     mb_power_off();
+}
+
+void mb_wind_send_frame_init(mb_wind_send_frame_t* f) {
+  // f->head = 0x76;
+  // f->len = 22;
+  // f->run_status_set = 0;
+  f->temp_env = get_temp_env();
+  f->temp_set = flash.temp_set;
+  f->oil_l = flash.oil_l;
+  f->oil_h = flash.oil_h;
+  f->fanspd_l = SWAP16(flash.fanspd_l);
+  f->fanspd_h = SWAP16(flash.fanspd_h);
+  f->vol_work = flash.vol * 10;
+  f->fuel_type = 0xFF;
+  f->temp_type = flash.temp_type == TEMP_TYPE_AUTO ? 0x32 : 0xCD;
+  f->temp_l = flash.temp_l;
+  f->temp_h = flash.temp_h;
+  f->ignition_power = flash.power;
+  // f->oilpump_status_set = 0;
+  f->temp_shell_overheat = 250;
+  f->mb_param_can_change = 0x47;
+  f->altitude = SWAP16(get_altitude());
 }
 
 void mb_wind_recv_frame_parse(mb_wind_recv_frame_t* f, u8* raw) {
