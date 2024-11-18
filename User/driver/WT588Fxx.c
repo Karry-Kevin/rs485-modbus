@@ -81,6 +81,7 @@ void WT588F_Play_Initial(void) {
     Line_IIC_WT588F(AudioData.AudioVolume);
 }
 
+extern void page_main_dormancy_awake(void);
 /*********************************************************************************************/
 // ��������  : WT588F_Play_Index
 // ��������  : ��� ���� ��������
@@ -90,6 +91,7 @@ void WT588F_Play_Initial(void) {
 /*********************************************************************************************/
 void WT588F_Play_Index(uint8_t Index) {
 //    PRINT("\n .. WT588F_Play_Index .. \n");
+    page_main_dormancy_awake();
     if (AudioData.AudioIndex!=Index || (AudioData.AudioIndex!=3 && AudioData.AudioIndex!=4) ) {
         AudioData.AudioVolume = 0xEF; //�������
         AudioData.AudioIndex = Index;
@@ -166,7 +168,7 @@ void WT588F_AudioPlay(void) {
 //            return;
 //AUDIO_2:
             Line_IIC_WT588F(0xF3); //���벥��
-            DelayMs(3);
+            // DelayMs(3);
 //            Audio_Flag = 3;
 //            tmos_start_task(halTaskID, TIM_3MS_EVENT, MS1_TO_SYSTEM_TIME(3)); //��ʱ3ms
 //            return;

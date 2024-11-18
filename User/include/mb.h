@@ -1,6 +1,6 @@
 void uart_init(void);
 void mb_handle(void);
-
+void mb_send_immediately(void);
 void mb_turn_in_handle(void);
 
 typedef struct {

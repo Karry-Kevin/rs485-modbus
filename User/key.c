@@ -68,10 +68,12 @@ void button_app_ticks(void) {
 }
 
 void button_handle(void) {
+  static PressEvent last_pevt[4];
   PressEvent pevt;
   for (u8 i = 0; i < 4; i++) {
     pevt = get_button_event(&btn[i]);
-    if (pevt == NONE_PRESS) continue;
+    if (pevt == NONE_PRESS || last_pevt[i] == pevt) continue;
+    last_pevt[i] = pevt;
     if (pevt == PRESS_REPEAT)
       disp_mq_send((evt_t){I_BTN_INPUT, i, pevt, btn[i].repeat});
     else

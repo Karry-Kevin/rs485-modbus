@@ -165,6 +165,10 @@ void mb_handle(void) {
   }
 }
 
+void mb_send_immediately(void) {
+  //  uart_status.send_gap = 1;
+}
+
 u8 _is_power_off(void) {
   if (mbfr.run_status_get == 1 || mbfr.run_status_get == 2 ||
       mbfr.run_status_get == 3 || mbfr.run_status_get == 4 ||
@@ -176,14 +180,18 @@ u8 _is_power_off(void) {
   }
 }
 
+extern void set_main_st_on_off_freeze(u8 is_on);
+
 void run_status_set_clr(void) {
   if (!_is_power_off() && fw.run_status_set == Old_PowerOn) {
     fw.run_status_set = Old_Null;
     WT588F_Play_Index(2);
+    set_main_st_on_off_freeze(1);
   }
   if (_is_power_off() && fw.run_status_set == Old_PowerOff) {
     fw.run_status_set = Old_Null;
     WT588F_Play_Index(5);
+    set_main_st_on_off_freeze(0);
   }
 }
 
@@ -228,6 +236,7 @@ void mb_oilpump_set(u8 is_on) {
     fw.oilpump_status_set = Old_PumpOil;
   else
     fw.oilpump_status_set = Old_ExitPumpOil;
+  mb_send_immediately();
 }
 u8 get_mb_oilpump_status_set(void) {
   if (fw.oilpump_status_set == Old_PumpOil)
@@ -238,10 +247,14 @@ u8 get_mb_oilpump_status_set(void) {
 u8 is_mb_oilpump(void) { return mbfr.oilrate == 0 ? 0 : 1; }
 
 void mb_power_on(void) {
-  if (_is_power_off()) fw.run_status_set = Old_PowerOn;
+  if (!_is_power_off()) return;
+  fw.run_status_set = Old_PowerOn;
+  mb_send_immediately();
 }
 void mb_power_off(void) {
-  if (!_is_power_off()) fw.run_status_set = Old_PowerOff;
+  if (_is_power_off()) return;
+  fw.run_status_set = Old_PowerOff;
+  mb_send_immediately();
 }
 void mb_power_change(void) {
   if (is_power_off())

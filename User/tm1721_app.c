@@ -148,6 +148,11 @@ void W_on_disp(void) {
   w_num_set(2, 18);
   w_num_set(3, 17);
 }
+void W_off_disp(void) {
+  w_num_set(1, 18);
+  w_num_set(2, 16);
+  w_num_set(3, 16);
+}
 void W_of_disp(void) {
   w_num_set(2, 18);
   w_num_set(3, 16);

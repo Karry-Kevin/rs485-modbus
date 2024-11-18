@@ -22,6 +22,7 @@ void W_M_disp(void);
 void W_H_disp(void);
 void W_on_disp(void);
 void W_of_disp(void);
+void W_off_disp(void);
 
 void W_NAGA_disp(void);
 void W_dot_2_disp(void);

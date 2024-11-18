@@ -138,6 +138,8 @@ struct {
   u8 index;
   u8 freeze;
   u16 dormancy;
+  u16 on_off_freeze;
+  u8 on_off_target;
 } MAIN_st;
 
 enum {
@@ -149,24 +151,34 @@ enum {
   MAIN_TIMING,
 };
 
+void set_main_st_on_off_freeze(u8 is_on) {
+  MAIN_st.on_off_target = is_on;
+  MAIN_st.on_off_freeze = 250;
+}
+
 void temp_set_is_changed(void) {
   MAIN_st.freeze = 100;
   MAIN_st.index = MAIN_TEMP_SET;
 }
 
+void page_main_dormancy_awake(void) { MAIN_st.dormancy = DORMANCY_TIME; }
+
 void PAGE_MAIN_init(evt_t evt) {
   MAIN_st.index = MAIN_TEMP_ENV;
-  MAIN_st.dormancy = DORMANCY_TIME;
+  page_main_dormancy_awake();
   tm1721_write_pwm(0);
 }
 
 void PAGE_MAIN_update(evt_t evt) {
   APPROACH_ZERO(MAIN_st.freeze);
   APPROACH_ZERO(MAIN_st.dormancy);
+  APPROACH_ZERO(MAIN_st.on_off_freeze);
   if (MAIN_st.freeze == 1) MAIN_st.index = MAIN_TEMP_ENV;
-  if (MAIN_st.dormancy == 0)
+  if (MAIN_st.dormancy == 0 && mbfr.run_status_get == TASK_IdleMode) {
     tm1721_write_pwm(62);  // TODO dormancy
-  else
+    tm1721_ram_clear();
+    return;
+  } else
     tm1721_write_pwm(0);
   tm1721_ram_clear();
   switch (MAIN_st.index) {
@@ -284,6 +296,26 @@ void PAGE_MAIN_update(evt_t evt) {
       break;
   }
 
+  if (MAIN_st.on_off_freeze != 0) {
+    __BLINKON {
+      w_num_clr(0);
+      w_num_clr(1);
+      w_num_clr(2);
+      w_num_clr(3);
+      tm1721_ram_clear();
+    }
+    __BLINKOFF {
+      w_num_clr(0);
+      w_num_clr(1);
+      w_num_clr(2);
+      w_num_clr(3);
+      tm1721_ram_clear();
+      if (MAIN_st.on_off_target)
+        W_on_disp();
+      else
+        W_off_disp();
+    }
+  }
   W_DEFAULT_BG_disp();
   if (is_error()) page_jump_to(PAGE_ERROR);
   W_NUM_disp();
@@ -299,7 +331,7 @@ void PAGE_MAIN_input(evt_t evt) {
   PressEvent pevt = evt.pl2;
   u8 repeat = evt.pl3;
 
-  MAIN_st.dormancy = DORMANCY_TIME;
+  page_main_dormancy_awake();
   // PRINT("PEVT:%d,BTN_ID:%d,BTN_CNT:%d\n", pevt, btn_id, repeat);
   switch (btn_id) {
     case BTN_POWERON:
@@ -308,7 +340,7 @@ void PAGE_MAIN_input(evt_t evt) {
     case BTN_UP:
     case BTN_DOWN:
       switch (pevt) {
-        case PRESS_REPEAT:
+        case PRESS_DOWN:
           temp_set_is_changed();
           MAIN_st.index = MAIN_TEMP_SET;
           temp_set_change(btn_id == BTN_UP ? 1 : -1);
@@ -381,7 +413,7 @@ void PAGE_REMOTE_input(evt_t evt) {
     case BTN_UP:
     case BTN_DOWN:
       switch (pevt) {
-        case PRESS_REPEAT:
+        case PRESS_DOWN:
           rf_protocal_set(btn_id == BTN_UP ? 1 : 2);
           rf_start_paring();
           break;
@@ -432,7 +464,7 @@ void PAGE_OILPUMP_input(evt_t evt) {
     case BTN_UP:
     case BTN_DOWN:
       switch (pevt) {
-        case PRESS_REPEAT:
+        case PRESS_DOWN:
           OILPUMP_st.is_on = btn_id == BTN_UP ? 1 : 0;
           if (btn_id == BTN_UP)
             WT588F_Play_Index(20);
@@ -544,7 +576,7 @@ void PAGE_TIMING_input(evt_t evt) {
     case BTN_UP:
     case BTN_DOWN:
       switch (pevt) {
-        case PRESS_REPEAT:
+        case PRESS_DOWN:
           TIMING_st.freeze = FREEZE_TIME;
           if (TIMING_st.index == TIMING_ON) {
             set_timing_on_en(btn_id == BTN_UP ? 1 : 0);
@@ -568,7 +600,7 @@ void PAGE_TIMING_input(evt_t evt) {
     case BTN_ENTER:
       switch (pevt) {
         TIMING_st.freeze = 0;
-        case PRESS_REPEAT:
+        case PRESS_DOWN:
           if (TIMING_st.index == TIMING_ON) {
             TIMING_st.cursor = 0;
             CYCLE_0(TIMING_st.index, 4);
@@ -759,7 +791,7 @@ void PAGE_SETTING_input(evt_t evt) {
     case BTN_UP:
     case BTN_DOWN:
       switch (pevt) {
-        case PRESS_REPEAT:
+        case PRESS_DOWN:
           SETTING_st.freeze = FREEZE_TIME;
 
           if (SETTING_st.index == SETTING_PASS_INPUT) {
@@ -773,10 +805,11 @@ void PAGE_SETTING_input(evt_t evt) {
               cycle_units(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 0, 9);
 
           } else if (SETTING_st.index == SETTING_OIL_L) {
-            cycle_value(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 8, 20);
+            cycle_value(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 8, 25);
 
           } else if (SETTING_st.index == SETTING_OIL_H) {
-            cycle_value(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 38, 65);
+            cycle_value(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1,
+                        flash.oil_l + 8, 80);
 
           } else if (SETTING_st.index == SETTING_FANSPD_L) {
             if (SETTING_st.cursor == 0)
@@ -784,23 +817,23 @@ void PAGE_SETTING_input(evt_t evt) {
             else if (SETTING_st.cursor == 1 && SETTING_st.src / 1000 == 1)
               cycle_hundreds(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 3, 9);
             else if (SETTING_st.cursor == 1 && SETTING_st.src / 1000 == 2)
-              cycle_hundreds(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 0, 0);
+              cycle_hundreds(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 0, 6);
             else if (SETTING_st.cursor == 2)
               cycle_tens(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 0, 9);
-            cycle_value_stuckly(&SETTING_st.src, 0, 1300, 2000);
+            cycle_value_stuckly(&SETTING_st.src, 0, 1300, 2600);
 
           } else if (SETTING_st.index == SETTING_FANSPD_H) {
             if (SETTING_st.cursor == 0)
               cycle_thousands(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 3, 5);
             else if (SETTING_st.cursor == 1 && SETTING_st.src / 1000 == 3)
-              cycle_hundreds(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 8, 9);
+              cycle_hundreds(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 2, 9);
             else if (SETTING_st.cursor == 1 && SETTING_st.src / 1000 == 4)
               cycle_hundreds(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 0, 9);
             else if (SETTING_st.cursor == 1 && SETTING_st.src / 1000 == 5)
               cycle_hundreds(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 0, 0);
             else if (SETTING_st.cursor == 2)
               cycle_tens(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 0, 9);
-            cycle_value_stuckly(&SETTING_st.src, 0, 3800, 5000);
+            cycle_value_stuckly(&SETTING_st.src, 0, 3200, 5000);
 
           } else if (SETTING_st.index == SETTING_VOL) {
             cycle_value(&SETTING_st.src, btn_id == BTN_UP ? 12 : -12, 12, 24);
@@ -827,7 +860,7 @@ void PAGE_SETTING_input(evt_t evt) {
     case BTN_ENTER:
       switch (pevt) {
         SETTING_st.freeze = 0;
-        case PRESS_REPEAT:
+        case PRESS_DOWN:
           if (SETTING_st.index == SETTING_PASS_INPUT) {
             CYCLE_0(SETTING_st.cursor, 4);
             if (SETTING_st.cursor == 0) {
@@ -841,6 +874,7 @@ void PAGE_SETTING_input(evt_t evt) {
             flash.oil_l = SETTING_st.src;
             CYCLE_0(SETTING_st.index, 9);
             SETTING_st.src = flash.oil_h;
+            cycle_value_stuckly(&SETTING_st.src, 0, flash.oil_l + 8, 80);
           } else if (SETTING_st.index == SETTING_OIL_H) {
             flash.oil_h = SETTING_st.src;
             CYCLE_0(SETTING_st.index, 9);
@@ -891,7 +925,7 @@ void PAGE_SETTING_input(evt_t evt) {
   }
 }
 
-void PAGE_BLE_PAIR_init(evt_t evt) {}
+void PAGE_BLE_PAIR_init(evt_t evt) { tm1721_write_pwm(0); }
 void PAGE_BLE_PAIR_update(evt_t evt) {
   tm1721_ram_clear();
   w_num_set(0, 10);
@@ -915,14 +949,14 @@ void PAGE_BLE_PAIR_input(evt_t evt) {
     case BTN_UP:
     case BTN_DOWN:
       switch (pevt) {
-        case PRESS_REPEAT:
+        case PRESS_DOWN:
           ble_pair_reject();
           break;
       }
       break;
     case BTN_ENTER:
       switch (pevt) {
-        case PRESS_REPEAT:
+        case PRESS_DOWN:
           ble_pair_accept();
           break;
       }
