@@ -668,6 +668,7 @@ void PAGE_SETTING_init(evt_t evt) {
   SETTING_st.index = SETTING_PASS_INPUT;
   SETTING_st.cursor = 0;
   SETTING_st.src = 0;
+  SETTING_st.pass_en = 0;
 }
 void PAGE_SETTING_update(evt_t evt) {
   APPROACH_ZERO(SETTING_st.freeze);

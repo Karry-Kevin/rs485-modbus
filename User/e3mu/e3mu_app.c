@@ -2,6 +2,8 @@
 #include "eeprom_emulation.h"
 #include "eeprom_emulation_port.h"
 
+#define PARA_VERSION 1
+
 static void e3mu_save(void);
 
 Flash flash;
@@ -42,16 +44,17 @@ static void e3mu_set_default(void) {
   flash.temp_type = TEMP_TYPE_AUTO;
   flash.password = 1688;
   flash.power = 90;
-  flash.oil_l = 15;
-  flash.oil_h = 55;
-  flash.fanspd_l = 1550;
-  flash.fanspd_h = 4500;
+  flash.oil_l = 16;
+  flash.oil_h = 56;
+  flash.fanspd_l = 1680;
+  flash.fanspd_h = 4300;
   flash.vol = 24;
   flash.auto_control = 0;
   flash.temp_l = 8;
   flash.temp_h = 35;
   flash.oil_capacity = 1;
   flash.oil_flow = 3;
+  flash.para_version = PARA_VERSION;
   e3mu_save();
 }
 
@@ -74,6 +77,7 @@ static void e3mu_get_all(void) {
   flash.temp_h = e3mu_get(EE_TEMP_H);
   flash.oil_capacity = e3mu_get(EE_OIL_CAPACITY);
   flash.oil_flow = e3mu_get(EE_OIL_FLOW);
+  flash.para_version = e3mu_get(EE_PARA_VERSION);
 }
 
 static void e3mu_save(void) {
@@ -95,6 +99,7 @@ static void e3mu_save(void) {
   e3mu_set(EE_TEMP_H, flash.temp_h);
   e3mu_set(EE_FANSPD_L, flash.fanspd_l);
   e3mu_set(EE_FANSPD_H, flash.fanspd_h);
+  e3mu_set(EE_PARA_VERSION, PARA_VERSION); // 必须在最后
 }
 
 void flash_save(void) { flash_save_flag = 1; }
@@ -137,6 +142,14 @@ void flash_proc(void) {
 //   PRINT("EE_FANSPD_L :%d\n", flash.fanspd_l);
 // }
 
+static void e3mu_para_need_update(void) {
+  // u32 para_version = e3mu_get(EE_PARA_VERSION);
+  // flash.para_version
+  if (flash.para_version < PARA_VERSION) {
+    e3mu_set_default();
+  }
+}
+
 void e3mu_init(void) {
   if (!EE_Init()) {
     PRINT("EE_INIT!!\n");
@@ -144,6 +157,7 @@ void e3mu_init(void) {
     e3mu_set_default();
   }
   e3mu_get_all();
+  e3mu_para_need_update();
 
   PRINT("PASSWORD :%d\n", flash.password);
   PRINT("EE_FANSPD_H :%d\n", flash.fanspd_h);

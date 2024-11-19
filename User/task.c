@@ -72,9 +72,9 @@ tmosEvents task_100ms(tmosTaskID task_id, tmosEvents events) {
 }
 
 void app_init(void) {
-  e3mu_init();
   ble_init();
   tm1721_init();
+  e3mu_init();
   key_init();
   uart_init();
   disp_init();

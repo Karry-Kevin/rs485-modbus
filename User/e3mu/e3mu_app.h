@@ -22,6 +22,7 @@ typedef enum {
   EE_TEMP_H,
   EE_OIL_CAPACITY,
   EE_OIL_FLOW,
+  EE_PARA_VERSION,
 } EE_ADDR;
 
 typedef struct {
@@ -43,6 +44,7 @@ typedef struct {
   u8 temp_h;
   u8 oil_capacity;
   u8 oil_flow;
+  u32 para_version;
 } Flash;
 extern Flash flash;
 
