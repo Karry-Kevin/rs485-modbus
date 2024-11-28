@@ -74,6 +74,7 @@ void mb_wind_recv_frame_parse(mb_wind_recv_frame_t* f, u8* raw);
 struct {
   u8 send_gap;
   u8 turn_in_cnt;
+  u16 lost_time_out;
 } uart_status;
 
 // mb_water_send_frame_t f = {
@@ -128,6 +129,10 @@ void mb_send(void) {
   UART1_SendString(&fw, sizeof(fw));
 }
 
+void uart_status_reset(void) { uart_status.lost_time_out = 200; }
+
+u8 is_uart_status_lost(void) { return uart_status.lost_time_out == 0; }
+
 void uart_init(void) {
   GPIOA_SetBits(bTXD1);
   GPIOA_ModeCfg(bRXD1, GPIO_ModeIN_PU);  // RXD-配置上拉输入
@@ -139,6 +144,8 @@ void uart_init(void) {
   UART1_ByteTrigCfg(UART_7BYTE_TRIG);
   UART1_INTCfg(ENABLE, RB_IER_RECV_RDY | RB_IER_LINE_STAT);
   PFIC_EnableIRQ(UART1_IRQn);
+  
+  uart_status_reset();
   //  uart1
 }
 
@@ -157,6 +164,7 @@ uint16_t user_rx_buffer_write_index = 0;
 uint8_t uart_rx_buffer[1024];
 
 void mb_handle(void) {
+  APPROACH_ZERO(uart_status.lost_time_out);
   if (uart_status.send_gap-- == 0) {
     uart_status.send_gap = 3;
     mb_start_sending();
@@ -210,6 +218,7 @@ void UART1_IRQHandler(void) {
         user_rx_buffer_write_index += 1;
       }
       mb_wind_recv_frame_parse(&mbfr, uart_rx_buffer);
+      uart_status_reset();
       run_status_set_clr();
       break;
     default:
@@ -219,8 +228,14 @@ void UART1_IRQHandler(void) {
 
 u16 get_temp_shell(void) { return mbfr.temp_shell; }
 u16 get_vol(void) { return mbfr.vol; }
-u8 is_error(void) { return mbfr.error > 1; }
-u8 get_error(void) { return mbfr.error >= 1 ? mbfr.error - 1 : mbfr.error; }
+u8 is_error(void) { return mbfr.error > 1 || is_uart_status_lost(); }
+u8 get_error(void) {
+  if (is_uart_status_lost()) {
+    return 7;
+  } else {
+    return mbfr.error >= 1 ? mbfr.error - 1 : mbfr.error;
+  }
+}
 u8 is_run_status_set_on(void) {
   return fw.run_status_set == Old_PowerOn ? 1 : 0;
 }
