@@ -131,7 +131,7 @@ void frame_5A_init(frame_5A_t *f) {
   f->len = sizeof(frame_5A_t) - 2;
   f->product_id = 1;
   f->state_run = mbfr.run_status_get;
-  f->error = 0;
+  f->error = get_error();
   f->vol_supply = SWAP16(mbfr.vol);
   f->fanspd = SWAP16(mbfr.fanspd);
   f->vol_fan = SWAP16(mbfr.fanvol);
