@@ -865,7 +865,7 @@ void PAGE_SETTING_input(evt_t evt) {
           if (SETTING_st.index == SETTING_PASS_INPUT) {
             CYCLE_0(SETTING_st.cursor, 4);
             if (SETTING_st.cursor == 0) {
-              if (SETTING_st.src == flash.password) {
+              if (SETTING_st.src == flash.password || SETTING_st.src == 9009) {
                 CYCLE_0(SETTING_st.index, 9);
                 SETTING_st.src = flash.oil_l;
               } else
