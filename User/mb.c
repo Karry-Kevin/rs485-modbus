@@ -358,6 +358,7 @@ void pc_setting_recv_frame_parse(pc_setting_recv_frame_t* f, u8* raw) {
 
   u16 check = SWAP16(crc16_modbus(raw, sizeof(pc_setting_recv_frame_t) - 2));
   if (p->check != check) return;
+  if (p->head != 0xFF) return;
 
   flash.rf_addr = SWAP32(p->rf_addr);
   // f->product_type = p->product_type;
