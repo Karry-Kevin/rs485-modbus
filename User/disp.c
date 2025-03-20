@@ -810,7 +810,7 @@ void PAGE_SETTING_input(evt_t evt) {
 
           } else if (SETTING_st.index == SETTING_OIL_H) {
             cycle_value(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1,
-                        flash.oil_l + 10, 90);
+                        MAX(flash.oil_l + 10,20), 90);
 
           } else if (SETTING_st.index == SETTING_FANSPD_L) {
             if (SETTING_st.cursor == 0)
@@ -877,7 +877,7 @@ void PAGE_SETTING_input(evt_t evt) {
             flash.oil_l = SETTING_st.src;
             CYCLE_0(SETTING_st.index, 9);
             SETTING_st.src = flash.oil_h;
-            cycle_value_stuckly(&SETTING_st.src, 0, flash.oil_l + 10, 90);
+            cycle_value_stuckly(&SETTING_st.src, 0, MAX(flash.oil_l + 10,20), 90);
           } else if (SETTING_st.index == SETTING_OIL_H) {
             flash.oil_h = SETTING_st.src;
             CYCLE_0(SETTING_st.index, 9);
