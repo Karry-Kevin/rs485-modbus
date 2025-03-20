@@ -45,8 +45,10 @@ void ble_init(void);
 
 void ble_recevived(u8* data, u8 len);
 
-int ble_noti(u16 connHandle ,u8* data, u8 len);
+int ble_noti(u16 connHandle, u8* data, u8 len);
 
 int ble_noti_all_conn(u8* data, u8 len);
+
+u8 get_ble_conn(void);
 
 #endif /* BLE_BLE_H_ */

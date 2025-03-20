@@ -77,6 +77,34 @@ struct {
   u16 lost_time_out;
 } uart_status;
 
+typedef struct {
+  u8 head;              /* 起始字符 0xFF */
+  u8 len;               /* 不含本字节数据长度 */
+  u32 rf_addr;          /* 遥控地址 */
+  u8 product_type;      /* 产品类型 */
+  u8 fuel_type;         /* 燃料类型 */
+  u8 language;          /* 语言 */
+  u8 sound_switch;      /* 语音开关 */
+  u8 temp_l;            /* 温度下限 */
+  u8 temp_h;            /* 温度上限 */
+  u8 oil_l;             /* 最小泵油频率 */
+  u8 oil_h;             /* 最大泵油频率 */
+  u16 fanspd_l;         /* 最小风机转速 */
+  u16 fanspd_h;         /* 最大风机转速 */
+  u8 vol;               /* 供电电压 */
+  u8 ignition_power;    /* 点火塞功率 */
+  u8 ctrl_type;         /* 控温类型 */
+  u8 temp_set;          /* 设定温度 */
+  u8 temp_display_type; /* 温度显示类型 */
+  u8 auto_switch;       /* 自动启停开关 */
+  u8 heat_type;         /* 加热类型(水暖) */
+  u8 rf_type;           /* 遥控协议类型 */
+  u16 manufacturer_id;  /* 厂商id */
+  u8 reserve[2];        /* 保留 */
+  u16 check;            /* 校验码 */
+} pc_setting_recv_frame_t;
+void pc_setting_recv_frame_parse(pc_setting_recv_frame_t* f, u8* raw);
+
 // mb_water_send_frame_t f = {
 //     .head = 0x6A, .len = 24, .product_id = 0, .cmd = 0,
 //    .fuel_type,
@@ -144,7 +172,7 @@ void uart_init(void) {
   UART1_ByteTrigCfg(UART_7BYTE_TRIG);
   UART1_INTCfg(ENABLE, RB_IER_RECV_RDY | RB_IER_LINE_STAT);
   PFIC_EnableIRQ(UART1_IRQn);
-  
+
   uart_status_reset();
   //  uart1
 }
@@ -218,6 +246,7 @@ void UART1_IRQHandler(void) {
         user_rx_buffer_write_index += 1;
       }
       mb_wind_recv_frame_parse(&mbfr, uart_rx_buffer);
+      pc_setting_recv_frame_parse(0, uart_rx_buffer);
       uart_status_reset();
       run_status_set_clr();
       break;
@@ -225,8 +254,8 @@ void UART1_IRQHandler(void) {
       break;
   }
 }
-
-u16 get_temp_shell(void) { return mbfr.temp_shell; }
+u8 get_ignition_current(void) { return mbfr.ignition_curr; }
+i16 get_temp_shell(void) { return (i16)mbfr.temp_shell; }
 u16 get_vol(void) { return mbfr.vol; }
 u8 is_error(void) { return mbfr.error > 1 || is_uart_status_lost(); }
 u8 get_error(void) {
@@ -321,4 +350,35 @@ void mb_wind_recv_frame_parse(mb_wind_recv_frame_t* f, u8* raw) {
   f->oilpercent = p->oilpercent;
   f->reserve2;
   f->check = SWAP16(p->check);
+}
+
+pc_setting_recv_frame_t pcfr;
+void pc_setting_recv_frame_parse(pc_setting_recv_frame_t* f, u8* raw) {
+  pc_setting_recv_frame_t* p = (pc_setting_recv_frame_t*)raw;
+
+  u16 check = SWAP16(crc16_modbus(raw, sizeof(pc_setting_recv_frame_t) - 2));
+  if (p->check != check) return;
+
+  flash.rf_addr = SWAP32(p->rf_addr);
+  // f->product_type = p->product_type;
+  flash.fuel_type = p->fuel_type;
+  flash.language = p->language;
+  // f->sound_switch = p->sound_switch;
+  flash.temp_l = p->temp_l;
+  flash.temp_h = p->temp_h;
+  flash.oil_l = p->oil_l;
+  flash.oil_h = p->oil_h;
+  flash.fanspd_l = SWAP16(p->fanspd_l);
+  flash.fanspd_h = SWAP16(p->fanspd_h);
+  flash.vol = p->vol;
+  flash.power = p->ignition_power;
+  flash.temp_type = p->ctrl_type;
+  flash.temp_set = p->temp_set;
+  // f->temp_display_type = p->temp_display_type;
+  flash.auto_control = p->auto_switch;
+  // f->heat_type = p->heat_type;
+  flash.rf_protocal = p->rf_type;
+  // f->manufacturer_id = SWAP16(p->manufacturer_id);
+  // f->check = SWAP16(p->check);
+  flash_save();
 }

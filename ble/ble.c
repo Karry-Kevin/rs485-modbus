@@ -12,6 +12,10 @@ typedef struct {
 
 ble_recv_status_t ble_st;
 
+u8 ble_conn_flag = 0;
+
+u8 get_ble_conn(void) { return ble_conn_flag; }
+
 void ble_recevived(u8* data, u8 len) {
   ble_st.is_received = 1;
   ble_frame_process(data, len);

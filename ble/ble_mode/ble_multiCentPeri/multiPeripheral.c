@@ -133,6 +133,8 @@ static peripheralConnItem_t peripheralConnList[PERIPHERAL_MAX_CONNECTION];
 
 static uint16_t peripheralMTU = ATT_MTU_SIZE;
 
+extern u8 ble_conn_flag;
+
 /* OTA communication frame */
 OTA_IAP_CMD_t iap_rec_data;
 
@@ -753,6 +755,18 @@ static void Peripheral_LinkTerminated(gapRoleEvent_t *pEvent) {
   tmos_stop_task(peripheralConnList[connItem].taskID, SBP_PERIODIC_EVT);
   tmos_stop_task(peripheralConnList[connItem].taskID, SBP_READ_RSSI_EVT);
 
+  u8 idle_conn_cnt = 0;
+  for(connItem = 0; connItem < PERIPHERAL_MAX_CONNECTION; connItem++)
+  {
+      PRINT("connItem check: %#x\n", connItem);
+      PRINT("connHandle : %#x\n", peripheralConnList[connItem].connHandle);
+      if(peripheralConnList[connItem].connHandle == GAP_CONNHANDLE_INIT)
+      {
+          idle_conn_cnt++;
+      }
+  }
+  if(idle_conn_cnt == PERIPHERAL_MAX_CONNECTION) ble_conn_flag = 0;
+
   // Restart advertising
   {
     PRINT("Advertising.. \n");
@@ -839,6 +853,7 @@ static void peripheralStateNotificationCB(gapRole_States_t newState,
 
     case GAPROLE_CONNECTED:
       if (pEvent->gap.opcode == GAP_LINK_ESTABLISHED_EVENT) {
+        ble_conn_flag = 1;
         Peripheral_LinkEstablished(pEvent);
         PRINT("Connected..\n");
       }

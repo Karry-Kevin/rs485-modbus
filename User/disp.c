@@ -175,11 +175,11 @@ void PAGE_MAIN_update(evt_t evt) {
   APPROACH_ZERO(MAIN_st.on_off_freeze);
   if (MAIN_st.freeze == 1) MAIN_st.index = MAIN_TEMP_ENV;
   if (MAIN_st.dormancy == 0 && mbfr.run_status_get == TASK_IdleMode) {
-    tm1721_write_pwm(62);  // TODO dormancy
-    tm1721_ram_clear();
-    return;
+  tm1721_write_pwm(62);  // TODO dormancy
+  tm1721_ram_clear();
+  return;
   } else
-    tm1721_write_pwm(0);
+  tm1721_write_pwm(0);
   tm1721_ram_clear();
   switch (MAIN_st.index) {
     case MAIN_TEMP_ENV:
@@ -204,11 +204,11 @@ void PAGE_MAIN_update(evt_t evt) {
         w_num_clr(0);
       }
       if (MAIN_st.src > 99) {
-        w_num_set(0, MAIN_st.src / 100);
+        w_num_set(0, MAIN_st.src / 100 % 10);
         w_num_set(1, MAIN_st.src / 10 % 10);
         w_num_set(2, MAIN_st.src % 10);
       } else {
-        w_num_set(1, MAIN_st.src / 10);
+        w_num_set(1, MAIN_st.src / 10 % 10);
         w_num_set(2, MAIN_st.src % 10);
       }
       W_oC_disp();
@@ -372,8 +372,8 @@ void PAGE_MAIN_input(evt_t evt) {
               break;
           }
           break;
-        case LONG_PRESS_START:
-          page_jump_to(PAGE_TIMING);
+          case LONG_PRESS_START:
+                        page_jump_to(PAGE_TIMING);
           break;
       }
       break;
@@ -806,22 +806,24 @@ void PAGE_SETTING_input(evt_t evt) {
               cycle_units(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 0, 9);
 
           } else if (SETTING_st.index == SETTING_OIL_L) {
-            cycle_value(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 8, 25);
+            cycle_value(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 8, 35);
 
           } else if (SETTING_st.index == SETTING_OIL_H) {
             cycle_value(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1,
-                        flash.oil_l + 8, 80);
+                        flash.oil_l + 10, 90);
 
           } else if (SETTING_st.index == SETTING_FANSPD_L) {
             if (SETTING_st.cursor == 0)
-              cycle_thousands(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 1, 2);
+              cycle_thousands(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 1, 3);
             else if (SETTING_st.cursor == 1 && SETTING_st.src / 1000 == 1)
               cycle_hundreds(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 3, 9);
             else if (SETTING_st.cursor == 1 && SETTING_st.src / 1000 == 2)
-              cycle_hundreds(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 0, 6);
+              cycle_hundreds(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 0, 9);
+            else if (SETTING_st.cursor == 1 && SETTING_st.src / 1000 == 3)
+              cycle_hundreds(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 0, 2);
             else if (SETTING_st.cursor == 2)
               cycle_tens(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1, 0, 9);
-            cycle_value_stuckly(&SETTING_st.src, 0, 1300, 2600);
+            cycle_value_stuckly(&SETTING_st.src, 0, 1300, 3200);
 
           } else if (SETTING_st.index == SETTING_FANSPD_H) {
             if (SETTING_st.cursor == 0)
@@ -875,7 +877,7 @@ void PAGE_SETTING_input(evt_t evt) {
             flash.oil_l = SETTING_st.src;
             CYCLE_0(SETTING_st.index, 9);
             SETTING_st.src = flash.oil_h;
-            cycle_value_stuckly(&SETTING_st.src, 0, flash.oil_l + 8, 80);
+            cycle_value_stuckly(&SETTING_st.src, 0, flash.oil_l + 10, 90);
           } else if (SETTING_st.index == SETTING_OIL_H) {
             flash.oil_h = SETTING_st.src;
             CYCLE_0(SETTING_st.index, 9);

@@ -72,8 +72,9 @@ void mb_power_change(void);
 u8 is_run_status_set_on(void);
 u8 is_error(void);
 u8 get_error(void);
-u16 get_temp_shell(void);
+i16 get_temp_shell(void);
 u16 get_altitude(void);
 u16 get_vol(void);
+u8 get_ignition_current(void);
 
 u8 is_mb_oilpump(void);
