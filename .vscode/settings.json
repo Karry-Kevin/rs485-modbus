@@ -34,7 +34,9 @@
         "eeprom_emulation.h": "c",
         "eeprom_emulation_port.h": "c",
         "multi_button.h": "c",
-        "api.h": "c"
+        "api.h": "c",
+        "ST7567_DRV.C": "cpp",
+        "SH1106_DRV.C": "cpp"
     },
     "C_Cpp.errorSquiggles": "disabled"
 }

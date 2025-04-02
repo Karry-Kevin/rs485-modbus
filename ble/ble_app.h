@@ -37,7 +37,7 @@ typedef struct {
   u16 fanspd_h;      /* 最大风速 */
   u8 ignition_power; /* 点火塞功率 */
   u8 work_mode;      /* 工作模式 */
-  u8 system_mode;    /* 系统模式 */
+  u8 auto_control;   /* 自动启停 */
   u8 oil_capacity;   /* 油箱容量选择 */
   u8 oil_flow;       /* 油箱流量选择 */
   u8 cnt;            /* 发送次数计数值 */
@@ -64,7 +64,7 @@ typedef struct {
   u16 fanspd_h;      /* 最大风速 */
   u8 ignition_power; /* 点火塞功率 */
   u8 work_mode;      /* 工作模式 */
-  u8 system_mode;    /* 系统模式 */
+  u8 auto_control;   /* 自动启停 */
   u8 oil_capacity;   /* 油箱容量选择 */
   u8 oil_flow;       /* 油箱容量选择 */
   u32 password;      /* 登录密码 */
@@ -95,7 +95,7 @@ typedef struct {
   u32 time_running;   /* 累计运行时间 */
   u16 altitude;       /* 海拔高度 */
   u8 temp_type;       /* 控温类型 */
-  u8 reserve;         /* 预留状态 */
+  u8 temp_env;        /* 环境温度 */
   u8 cnt;             /* 发送次数计数值 */
   u16 check;          /* 校验码 */
 } __attribute__((packed)) frame_5A_t;

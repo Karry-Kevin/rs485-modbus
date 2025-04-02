@@ -108,6 +108,10 @@ void ble_frame_process(const u8 *data, size_t len) {
       flash.power = frame_26->ignition_power * 5 + 65; /* 点火塞功率 */
       flash.oil_capacity = frame_26->oil_capacity;     /* 油箱容量选择 */
       flash.oil_flow = frame_26->oil_flow;             /* 油箱流量选择 */
+      flash.auto_control = frame_26->auto_control;     /* 自动启停 */
+      if(flash.auto_control == 1) {
+        flash.temp_type = TEMP_TYPE_AUTO;
+      }
       flash_save();
       frame_5C_t ftw;
       frame_5C_init(&ftw);
@@ -149,7 +153,7 @@ void frame_5A_init(frame_5A_t *f) {
   f->time_running = SWAP32(0);
   f->altitude = SWAP16(get_altitude() / 10);
   f->temp_type = get_temp_type() == TEMP_TYPE_MAMUAL ? 1 : 2;
-  f->reserve = 0;
+  f->temp_env = HJ_Temperature;
   f->cnt = ble_app.count++;
   f->check = SWAP16(crc16_modbus(f, sizeof(frame_5A_t) - 2));
 }
@@ -167,7 +171,7 @@ void frame_5C_init(frame_5C_t *f) {
   f->fanspd_h = SWAP16(flash.fanspd_h);
   f->ignition_power = (flash.power - 65) / 5;
   f->work_mode = 0;
-  f->system_mode = 0;
+  f->auto_control = flash.auto_control;
   f->oil_capacity = flash.oil_capacity;
   f->oil_flow = flash.oil_flow;
   f->password = SWAP32(100000000);
