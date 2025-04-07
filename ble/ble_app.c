@@ -109,7 +109,7 @@ void ble_frame_process(const u8 *data, size_t len) {
       flash.oil_capacity = frame_26->oil_capacity;     /* 油箱容量选择 */
       flash.oil_flow = frame_26->oil_flow;             /* 油箱流量选择 */
       flash.auto_control = frame_26->auto_control;     /* 自动启停 */
-      if(flash.auto_control == 1) {
+      if (flash.auto_control == 1) {
         flash.temp_type = TEMP_TYPE_AUTO;
       }
       flash_save();
@@ -135,7 +135,8 @@ void frame_5A_init(frame_5A_t *f) {
   f->len = sizeof(frame_5A_t) - 2;
   f->product_id = 1;
   f->state_run = mbfr.run_status_get;
-  f->error = get_error();
+  u8 err = get_error();
+  f->error = err >= 1 ? err + 1 : err;
   f->vol_supply = SWAP16(mbfr.vol);
   f->fanspd = SWAP16(mbfr.fanspd);
   f->vol_fan = SWAP16(mbfr.fanvol);
