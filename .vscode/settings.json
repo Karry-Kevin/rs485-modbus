@@ -36,7 +36,10 @@
         "multi_button.h": "c",
         "api.h": "c",
         "ST7567_DRV.C": "cpp",
-        "SH1106_DRV.C": "cpp"
+        "SH1106_DRV.C": "cpp",
+        "ble_app.h": "c",
+        "stdint.h": "c",
+        "central_parse_advdata.h": "c"
     },
     "C_Cpp.errorSquiggles": "disabled"
 }

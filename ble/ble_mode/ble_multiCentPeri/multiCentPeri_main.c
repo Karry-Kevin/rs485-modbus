@@ -36,9 +36,9 @@ int ble_mode_centPeri_init(void) {
   CH59x_BLEInit();
   HAL_Init();
   GAPRole_PeripheralInit();
-  // GAPRole_CentralInit();
+  GAPRole_CentralInit();
   Peripheral_Init();
-  // Central_Init();
+  Central_Init();
   //    Main_Circulation();
   return 0;
 }

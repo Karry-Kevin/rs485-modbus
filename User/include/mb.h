@@ -22,3 +22,12 @@ typedef struct {
 } __attribute__((packed)) mb_wind_recv_frame_t;
 
 extern mb_wind_recv_frame_t mbfr;
+
+typedef struct {
+  u8 uuid[8];
+  u8 runtime[4];
+  u16 ignition_cnt;
+//   u8 reserved[4];
+}MbInfo;
+
+extern MbInfo mb_info;

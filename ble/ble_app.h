@@ -36,7 +36,7 @@ typedef struct {
   u16 fanspd_l;      /* 最小风速 */
   u16 fanspd_h;      /* 最大风速 */
   u8 ignition_power; /* 点火塞功率 */
-  u8 work_mode;      /* 工作模式 */
+  u8 hot_mode;       /* 强热模式 */
   u8 auto_control;   /* 自动启停 */
   u8 oil_capacity;   /* 油箱容量选择 */
   u8 oil_flow;       /* 油箱流量选择 */
@@ -63,7 +63,7 @@ typedef struct {
   u16 fanspd_l;      /* 最小风速 */
   u16 fanspd_h;      /* 最大风速 */
   u8 ignition_power; /* 点火塞功率 */
-  u8 work_mode;      /* 工作模式 */
+  u8 hot_mode;       /* 强热模式 */
   u8 auto_control;   /* 自动启停 */
   u8 oil_capacity;   /* 油箱容量选择 */
   u8 oil_flow;       /* 油箱容量选择 */
@@ -100,7 +100,33 @@ typedef struct {
   u16 check;          /* 校验码 */
 } __attribute__((packed)) frame_5A_t;
 void frame_5A_init(frame_5A_t *f);
-
+typedef struct {
+  u8 head;             /* 起始字符 0x5A */
+  u8 len;              /* 不含本字节数据长度 */
+  u8 product_id;       /* 产品类型 ID */
+  u8 uuid[8];          /* 主板序列号 */
+  u8 runtime[4];       /* 累计运行时间 */
+  u16 ignition_cnt;    /* 点火次数 */
+  u8 temperature_unit; /* 温度单位 1:摄氏度 2:华氏度 */
+  u8 altitude_unit;    /* 海拔单位 1:米 2:英尺 */
+  u8 language;         /* 语言 */
+  u8 reserved[4];      /* 保留 */
+  u8 cnt;              /* 发送次数计数值 */
+  u16 check;           /* 校验码 */
+} __attribute__((packed)) frame_5D_t;
+void frame_5D_init(frame_5D_t *f);
+typedef struct {
+  u8 head;             /* 起始字符 0x5A */
+  u8 len;              /* 不含本字节数据长度 */
+  u8 product_id;       /* 产品类型 ID */
+  u8 temperature_unit; /* 温度单位 1:摄氏度 2:华氏度 */
+  u8 altitude_unit;    /* 海拔单位 1:米 2:英尺 */
+  u8 language;         /* 语言 */
+  u8 sound_switch;     /* 声音开关 0:关闭 1:开启 */
+  u8 reserved[4];      /* 保留 */
+  u8 cnt;              /* 发送次数计数值 */
+  u16 check;           /* 校验码 */
+} __attribute__((packed)) frame_28_t;
 
 void ble_frame_process(const u8 *data, size_t len);
 

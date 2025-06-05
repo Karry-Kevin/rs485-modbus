@@ -41,6 +41,11 @@ void ble_frame_process(const u8 *data, size_t len) {
         else if (flash.temp_set < fore_temp)
           WT588F_Play_Index(4);
         break;
+      } else if (ftr->run_status_set == 0xA1) {  // 清理模式
+      } else if (ftr->run_status_set == 0xAB) {  // 通风模式
+      } else if (ftr->run_status_set == 0x50) {  // 燃油百分比复位
+      } else if (ftr->run_status_set == 0x53) {  // 手动泵油
+      } else if (ftr->run_status_set == 0x55) {  // 停止泵油
       }
 
       frame_5A_t ftw;
@@ -86,6 +91,12 @@ void ble_frame_process(const u8 *data, size_t len) {
 
           break;
         }
+        case 0x5D: {  // 读取主板信息
+          frame_5D_t ftw;
+          frame_5D_init(&ftw);
+          ble_noti_all_conn(&ftw, sizeof(ftw));
+          break;
+        }
       }
       break;
     }
@@ -108,10 +119,11 @@ void ble_frame_process(const u8 *data, size_t len) {
       flash.power = frame_26->ignition_power * 5 + 65; /* 点火塞功率 */
       flash.oil_capacity = frame_26->oil_capacity;     /* 油箱容量选择 */
       flash.oil_flow = frame_26->oil_flow;             /* 油箱流量选择 */
-      flash.auto_control = frame_26->auto_control;     /* 自动启停 */
+      // flash.auto_control = frame_26->auto_control;     /* 自动启停 */
       if (flash.auto_control == 1) {
         flash.temp_type = TEMP_TYPE_AUTO;
       }
+      //! hot mode
       flash_save();
       frame_5C_t ftw;
       frame_5C_init(&ftw);
@@ -121,6 +133,16 @@ void ble_frame_process(const u8 *data, size_t len) {
     }
 
     case 0x25: {
+      break;
+    }
+    case 0x28: {
+      if (len < sizeof(frame_28_t)) {
+        PRINT("Error: Frame 28 too short\n");
+        return;
+      }
+      frame_28_t *frame_28 = (frame_28_t *)data;
+
+      flash_save();
       break;
     }
 
@@ -154,7 +176,7 @@ void frame_5A_init(frame_5A_t *f) {
   f->time_running = SWAP32(0);
   f->altitude = SWAP16(get_altitude() / 10);
   f->temp_type = get_temp_type() == TEMP_TYPE_MAMUAL ? 1 : 2;
-  f->temp_env = HJ_Temperature;
+  f->temp_env = ptc_temp;
   f->cnt = ble_app.count++;
   f->check = SWAP16(crc16_modbus(f, sizeof(frame_5A_t) - 2));
 }
@@ -171,11 +193,29 @@ void frame_5C_init(frame_5C_t *f) {
   f->fanspd_l = SWAP16(flash.fanspd_l);
   f->fanspd_h = SWAP16(flash.fanspd_h);
   f->ignition_power = (flash.power - 65) / 5;
-  f->work_mode = 0;
+  f->hot_mode = 1;
   f->auto_control = flash.auto_control;
   f->oil_capacity = flash.oil_capacity;
   f->oil_flow = flash.oil_flow;
   f->password = SWAP32(100000000);
   f->cnt = ble_app.count++;
   f->check = SWAP16(crc16_modbus(f, sizeof(frame_5C_t) - 2));
+}
+void frame_5D_init(frame_5D_t *f) {
+  f->head = 0x5D;
+  f->len = sizeof(frame_5D_t) - 2;
+  f->product_id = 1;
+  tmos_memcpy(f->uuid, mb_info.uuid, 8);
+  tmos_memcpy(f->runtime, mb_info.runtime, 4);
+  f->ignition_cnt = SWAP16(mb_info.ignition_cnt);
+  f->temperature_unit = 1;
+  f->altitude_unit = 1;
+  f->language = 0xFF;
+  f->reserved[0] = 0xFF;
+  f->reserved[1] = 0xFF;
+  f->reserved[2] = 0xFF;
+  f->reserved[3] = 0xFF;
+
+  f->cnt = ble_app.count++;
+  f->check = SWAP16(crc16_modbus(f, sizeof(frame_5D_t) - 2));
 }

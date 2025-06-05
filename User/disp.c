@@ -166,7 +166,7 @@ void page_main_dormancy_awake(void) { MAIN_st.dormancy = DORMANCY_TIME; }
 void PAGE_MAIN_init(evt_t evt) {
   MAIN_st.index = MAIN_TEMP_ENV;
   page_main_dormancy_awake();
-  tm1721_write_pwm(0);
+  TM1650_write_pwm(0);
 }
 
 void PAGE_MAIN_update(evt_t evt) {
@@ -174,16 +174,19 @@ void PAGE_MAIN_update(evt_t evt) {
   APPROACH_ZERO(MAIN_st.dormancy);
   APPROACH_ZERO(MAIN_st.on_off_freeze);
   if (MAIN_st.freeze == 1) MAIN_st.index = MAIN_TEMP_ENV;
-  if (MAIN_st.dormancy == 0 && mbfr.run_status_get == TASK_IdleMode) {
-  tm1721_write_pwm(62);  // TODO dormancy
-  tm1721_ram_clear();
-  return;
-  } else
-  tm1721_write_pwm(0);
-  tm1721_ram_clear();
+
+  // if (MAIN_st.dormancy == 0 && mbfr.run_status_get == TASK_IdleMode) {
+  // TM1650_write_pwm(62);  // TODO dormancy
+  // tm1650_ram_clear();
+  // return;
+  // } else
+  // TM1650_write_pwm(0);
+
+  tm1650_ram_clear();
   switch (MAIN_st.index) {
     case MAIN_TEMP_ENV:
-      MAIN_st.src = get_temp_env();
+      // MAIN_st.src = get_temp_env();
+      MAIN_st.src = ptc_temp;
       if (MAIN_st.src < 0) {
         MAIN_st.src = -MAIN_st.src;
         W_NAGA_disp();
@@ -192,10 +195,10 @@ void PAGE_MAIN_update(evt_t evt) {
       }
       w_num_set(1, MAIN_st.src / 10);
       w_num_set(2, MAIN_st.src % 10);
-      W_oC_disp();
+      // W_oC_disp();
       break;
     case MAIN_TEMP_SHELL:
-      W_TEMP_SHELL_disp();
+      // W_TEMP_SHELL_disp();
       MAIN_st.src = get_temp_shell();
       if (MAIN_st.src < 0) {
         MAIN_st.src = -MAIN_st.src;
@@ -211,66 +214,64 @@ void PAGE_MAIN_update(evt_t evt) {
         w_num_set(1, MAIN_st.src / 10 % 10);
         w_num_set(2, MAIN_st.src % 10);
       }
-      W_oC_disp();
+      // W_oC_disp();
       break;
     case MAIN_TEMP_SET:
       if (get_temp_type() == TEMP_TYPE_AUTO) {
         MAIN_st.src = get_temp_set();
         w_num_set(0, MAIN_st.src / 10);
         w_num_set(1, MAIN_st.src % 10);
-        W_OC_disp();
+        W_oC_disp();
       } else {
         MAIN_st.src = get_temp_lv();
         W_L_disp();
-        w_num_set(2, MAIN_st.src / 10);
-        w_num_set(3, MAIN_st.src % 10);
+        w_num_set(1, MAIN_st.src / 10);
+        w_num_set(2, MAIN_st.src % 10);
       }
       break;
     case MAIN_VOL:
       MAIN_st.src = get_vol();
       if (MAIN_st.src <= 99) {
         w_num_clr(0);
-        w_num_clr(1);
-        w_num_set(2, MAIN_st.src / 10 % 10);
-        w_num_set(3, MAIN_st.src % 10);
+        w_num_set(1, MAIN_st.src / 10 % 10);
+        w_num_set(2, MAIN_st.src % 10);
       } else {
-        w_num_clr(0);
-        w_num_set(1, MAIN_st.src / 100);
-        w_num_set(2, MAIN_st.src / 10 % 10);
-        w_num_set(3, MAIN_st.src % 10);
+        w_num_set(0, MAIN_st.src / 100);
+        w_num_set(1, MAIN_st.src / 10 % 10);
+        w_num_set(2, MAIN_st.src % 10);
       }
       W_dot_2_disp();
-      W_V_disp();
+      // W_V_disp();
       break;
     case MAIN_ALTITUDE:
       W_MOUNTAIN_disp();
-      MAIN_st.src = get_altitude();
+      MAIN_st.src = get_altitude()/1000;
       // 21400 = 2140.0
       if (MAIN_st.src / 10 <= 9) {
         w_num_clr(0);
-        w_num_clr(1);
-        w_num_set(2, MAIN_st.src / 10 % 10);
-        w_num_set(3, MAIN_st.src % 10);
+        w_num_set(1, MAIN_st.src / 10 % 10);
+        w_num_set(2, MAIN_st.src % 10);
         W_dot_2_disp();
-      } else if (MAIN_st.src / 10 <= 99) {
-        w_num_clr(0);
-        w_num_set(1, MAIN_st.src / 100);
-        w_num_set(2, MAIN_st.src / 10 % 10);
-        w_num_set(3, MAIN_st.src % 10);
-        W_dot_2_disp();
-      } else if (MAIN_st.src / 10 <= 999) {
-        w_num_set(0, MAIN_st.src / 1000);
-        w_num_set(1, MAIN_st.src / 100 % 10);
-        w_num_set(2, MAIN_st.src / 10 % 10);
-        w_num_set(3, MAIN_st.src % 10);
-        W_dot_2_disp();
-      } else {
-        w_num_set(0, MAIN_st.src / 10000);
-        w_num_set(1, MAIN_st.src / 1000 % 10);
-        w_num_set(2, MAIN_st.src / 100 % 10);
-        w_num_set(3, MAIN_st.src / 10 % 10);
-      }
-      W_M_disp();
+      } 
+      // else if (MAIN_st.src / 10 <= 99) {
+      //   w_num_clr(0);
+      //   w_num_set(1, MAIN_st.src / 100);
+      //   w_num_set(2, MAIN_st.src / 10 % 10);
+      //   w_num_set(3, MAIN_st.src % 10);
+      //   W_dot_2_disp();
+      // } else if (MAIN_st.src / 10 <= 999) {
+      //   w_num_set(0, MAIN_st.src / 1000);
+      //   w_num_set(1, MAIN_st.src / 100 % 10);
+      //   w_num_set(2, MAIN_st.src / 10 % 10);
+      //   w_num_set(3, MAIN_st.src % 10);
+      //   W_dot_2_disp();
+      // } else {
+      //   w_num_set(0, MAIN_st.src / 10000);
+      //   w_num_set(1, MAIN_st.src / 1000 % 10);
+      //   w_num_set(2, MAIN_st.src / 100 % 10);
+      //   w_num_set(3, MAIN_st.src / 10 % 10);
+      // }
+      // W_M_disp();
       break;
     case MAIN_TIMING:
       if (get_timing_on_en()) {
@@ -296,34 +297,36 @@ void PAGE_MAIN_update(evt_t evt) {
       break;
   }
 
+  W_DEFAULT_BG_disp();
   if (MAIN_st.on_off_freeze != 0) {
     __BLINKON {
       w_num_clr(0);
       w_num_clr(1);
       w_num_clr(2);
-      w_num_clr(3);
-      tm1721_ram_clear();
+      tm1650_ram_clear();
     }
     __BLINKOFF {
       w_num_clr(0);
       w_num_clr(1);
       w_num_clr(2);
-      w_num_clr(3);
-      tm1721_ram_clear();
+      tm1650_ram_clear();
       if (MAIN_st.on_off_target)
         W_on_disp();
       else
         W_off_disp();
     }
+    if (MAIN_st.on_off_target)
+      W_decorate_bar_on();
+    else
+      W_decorate_bar_off();
   }
-  W_DEFAULT_BG_disp();
   if (is_error()) page_jump_to(PAGE_ERROR);
-  W_NUM_disp();
+  w_num_disp();
 }
 
 void PAGE_MAIN_exit(evt_t evt) {
-  tm1721_write_pwm(0);
-  tm1721_ram_clear();
+  TM1650_write_pwm(0);
+  tm1650_ram_clear();
 }
 
 void PAGE_MAIN_input(evt_t evt) {
@@ -365,15 +368,15 @@ void PAGE_MAIN_input(evt_t evt) {
               temp_type_change();
               break;
             case 3:
-              language_change();
+              ble_rc_start_pair();
               break;
-            case 4:
-              sound_mute_change();
-              break;
+            // case 4:
+            //   sound_mute_change();
+            //   break;
           }
           break;
           case LONG_PRESS_START:
-                        page_jump_to(PAGE_TIMING);
+              mb_power_change();
           break;
       }
       break;
@@ -387,7 +390,7 @@ struct {
 void PAGE_REMOTE_init(evt_t evt) {}
 void PAGE_REMOTE_update(evt_t evt) {
   APPROACH_ZERO(REMOTE_st.freeze);
-  tm1721_ram_clear();
+  tm1650_ram_clear();
   W_HF_disp();
   if (is_rf_paring()) {
     __BLINKON { W_RF_disp(); }
@@ -400,7 +403,7 @@ void PAGE_REMOTE_update(evt_t evt) {
       w_num_clr(2);
       w_num_clr(3);
     }
-  W_NUM_disp();
+  w_num_disp();
   W_DEFAULT_BG_disp();
 }
 void PAGE_REMOTE_exit(evt_t evt) {}
@@ -438,7 +441,7 @@ struct {
 
 void PAGE_OILPUMP_init(evt_t evt) {}
 void PAGE_OILPUMP_update(evt_t evt) {
-  tm1721_ram_clear();
+  tm1650_ram_clear();
   W_H_disp();
   w_num_set(1, 10);
   mb_oilpump_set(OILPUMP_st.is_on);
@@ -452,7 +455,7 @@ void PAGE_OILPUMP_update(evt_t evt) {
     w_num_clr(2);
     w_num_clr(3);
   }
-  W_NUM_disp();
+  w_num_disp();
   W_DEFAULT_BG_disp();
 }
 void PAGE_OILPUMP_exit(evt_t evt) {}
@@ -509,7 +512,7 @@ void PAGE_TIMING_init(evt_t evt) {
 }
 void PAGE_TIMING_update(evt_t evt) {
   APPROACH_ZERO(TIMING_st.freeze);
-  tm1721_ram_clear();
+  tm1650_ram_clear();
   switch (TIMING_st.index) {
     case TIMING_ON:
       w_num_set(0, 1);
@@ -559,7 +562,7 @@ void PAGE_TIMING_update(evt_t evt) {
       break;
   }
   W_CLOCK_disp();
-  W_NUM_disp();
+  w_num_disp();
   W_DEFAULT_BG_disp();
 }
 void PAGE_TIMING_exit(evt_t evt) {
@@ -672,7 +675,7 @@ void PAGE_SETTING_init(evt_t evt) {
 }
 void PAGE_SETTING_update(evt_t evt) {
   APPROACH_ZERO(SETTING_st.freeze);
-  tm1721_ram_clear();
+  tm1650_ram_clear();
   switch (SETTING_st.index) {
     case SETTING_PASS_INPUT:
       for (int i = 0; i < 4; i++) {
@@ -780,7 +783,7 @@ void PAGE_SETTING_update(evt_t evt) {
       break;
   }
   W_OPTION_disp();
-  W_NUM_disp();
+  w_num_disp();
   W_DEFAULT_BG_disp();
 }
 void PAGE_SETTING_exit(evt_t evt) {}
@@ -928,19 +931,18 @@ void PAGE_SETTING_input(evt_t evt) {
   }
 }
 
-void PAGE_BLE_PAIR_init(evt_t evt) { tm1721_write_pwm(0); }
+void PAGE_BLE_PAIR_init(evt_t evt) { TM1650_write_pwm(0); }
 void PAGE_BLE_PAIR_update(evt_t evt) {
-  tm1721_ram_clear();
-  w_num_set(0, 10);
-  w_num_set(1, 22);
-  w_num_set(2, 14);
-  w_num_set(3, 21);
+  tm1650_ram_clear();
+  w_num_set(0, 22);
+  w_num_set(1, 14);
+  w_num_set(2, 21);
   __BLINKON {
+    w_num_clr(0);
     w_num_clr(1);
     w_num_clr(2);
-    w_num_clr(3);
   }
-  W_NUM_disp();
+  w_num_disp();
   W_DEFAULT_BG_disp();
 }
 void PAGE_BLE_PAIR_exit(evt_t evt) {}
@@ -975,19 +977,18 @@ void PAGE_ERROR_init(evt_t evt) {}
 void PAGE_ERROR_update(evt_t evt) {
   u8 error = get_error();
   if (error > 0) {
-    tm1721_ram_clear();
+    tm1650_ram_clear();
     w_num_set(0, 21);
-    w_num_set(1, 12);
-    w_num_set(2, error / 10);
-    w_num_set(3, error % 10);
-    __BLINKON { w_num_clr(1); }
-    W_NUM_disp();
-    W_DEFAULT_BG_disp();
-    APPROACH_ZERO(ERROR_st.err_sound_play_gap);
-    if (ERROR_st.err_sound_play_gap == 0) {
-      ERROR_st.err_sound_play_gap = 200;
-      WT588F_Play_Index(5 + get_error());
-    }
+    w_num_set(1, error / 10);
+    w_num_set(2, error % 10);
+    __BLINKON { w_num_clr(0); }
+    w_num_disp();
+    // W_DEFAULT_BG_disp();
+    // APPROACH_ZERO(ERROR_st.err_sound_play_gap);
+    // if (ERROR_st.err_sound_play_gap == 0) {
+    //   ERROR_st.err_sound_play_gap = 200;
+    //   WT588F_Play_Index(5 + get_error());
+    // }
   }
   if (!is_error()) page_jump_to(PAGE_MAIN);
 }

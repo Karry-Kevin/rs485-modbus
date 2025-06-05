@@ -6,6 +6,7 @@
 typedef enum {
   EE_LANGUAGE,
   EE_RF_ADDRESS,
+  EE_RF_ADDRESS_H2,
   EE_RF_PROTOCAL,
   EE_PASSWORD,
   EE_TEMP_TYPE,
@@ -28,6 +29,7 @@ typedef enum {
 typedef struct {
   u8 language;
   u32 rf_addr;
+  u32 rf_addr_h2;
   u8 rf_protocal;
   u16 password;
   u8 temp_type;

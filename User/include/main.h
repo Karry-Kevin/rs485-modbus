@@ -29,6 +29,10 @@
 #include "eeprom_emulation_port.h"
 #include "Timer_2_Interrupt.h"
 #include "api.h"
-
+#include "tm1650_cfg.h"
+#include "tm1650_drv.h"
+#include "tm1721_app.h"
+#include "ec11_drv.h"
+#include "drv_adc.h"
 
 #endif /* USER_INCLUDE_MAIN_H_ */

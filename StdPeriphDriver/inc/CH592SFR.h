@@ -124,7 +124,7 @@ typedef volatile unsigned long long  *PUINT64V;
 #endif
 
 #ifdef  DEBUG
-#define PRINT(X...)
+#define PRINT(X...) //printf(X)
 #else
 #define PRINT(X...)
 #endif

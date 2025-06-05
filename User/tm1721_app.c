@@ -115,26 +115,26 @@ typedef struct {
   u8 is_blink[4];
 } w_num_t;
 
-w_num_t w_num;
-void w_num_set(u8 i, u8 n) { w_num.num[i] = n; }
-void w_num_clr(u8 i) { w_num.num[i] = 10; }
-void W_NUM_disp(void) {
-  for (u8 i = 0; i < 4; i++) {
-    w_num_abs_t *k = num_abs[i];
-    u8 v = num_table[w_num.num[i]];
-    for (u8 j = 0; j < 7; j++) {
-      if (v & 0x80) {
-        SET(k->addr, BIT(k->data));
-      } else {
-        CLR(k->addr, BIT(k->data));
-      }
-      // PRINT("I:%d D:%d K:%d,%d V:%d\n", i, w_num.num[i], k->addr, k->data,
-      //       BIT(k->data));
-      v <<= 1;
-      k++;
-    }
-  }
-}
+// w_num_t w_num;
+// void w_num_set(u8 i, u8 n) { w_num.num[i] = n; }
+// void w_num_clr(u8 i) { w_num.num[i] = 10; }
+// void W_NUM_disp(void) {
+//   for (u8 i = 0; i < 4; i++) {
+//     w_num_abs_t *k = num_abs[i];
+//     u8 v = num_table[w_num.num[i]];
+//     for (u8 j = 0; j < 7; j++) {
+//       if (v & 0x80) {
+//         SET(k->addr, BIT(k->data));
+//       } else {
+//         CLR(k->addr, BIT(k->data));
+//       }
+//       // PRINT("I:%d D:%d K:%d,%d V:%d\n", i, w_num.num[i], k->addr, k->data,
+//       //       BIT(k->data));
+//       v <<= 1;
+//       k++;
+//     }
+//   }
+// }
 void W_oC_disp(void) {
   w_num_set(3, 11);
   SET(4, BIT4);

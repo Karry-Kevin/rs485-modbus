@@ -37,6 +37,7 @@ static void e3mu_set_default(void) {
   // e3mu_set(EE_AUTO_CONTROL, 0);
 
   flash.rf_addr = 0;
+  flash.rf_addr_h2 = 0;
   flash.rf_protocal = 1;
   // flash.language = ENGLISH;
   flash.fuel_type = 0;
@@ -60,6 +61,7 @@ static void e3mu_set_default(void) {
 
 static void e3mu_get_all(void) {
   flash.rf_addr = e3mu_get(EE_RF_ADDRESS);
+  flash.rf_addr_h2 = e3mu_get(EE_RF_ADDRESS_H2);
   flash.rf_protocal = e3mu_get(EE_RF_PROTOCAL);
   flash.language = e3mu_get(EE_LANGUAGE);
   flash.fuel_type = e3mu_get(EE_FUEL_TYPE);
@@ -82,6 +84,7 @@ static void e3mu_get_all(void) {
 
 static void e3mu_save(void) {
   e3mu_set(EE_RF_ADDRESS, flash.rf_addr);
+  e3mu_set(EE_RF_ADDRESS_H2, flash.rf_addr_h2);
   e3mu_set(EE_RF_PROTOCAL, flash.rf_protocal);
   e3mu_set(EE_LANGUAGE, flash.language);
   e3mu_set(EE_FUEL_TYPE, flash.fuel_type);

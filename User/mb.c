@@ -4,6 +4,9 @@
 #define UART_DIR_OUT GPIOA_SetBits(GPIO_Pin_10)
 #define UART_DIR_IN GPIOA_ResetBits(GPIO_Pin_10)
 
+const uint8_t oil_cap_table[] = {5, 7, 9, 10, 15, 20};
+const uint8_t oil_type_table[] = {16, 22, 28, 32};
+
 typedef struct {
   u8 head;           /* 起始字符 0xA6 */
   u8 len;            /* 不含本字节数据长度 */
@@ -29,26 +32,26 @@ typedef struct {
 } __attribute__((packed)) mb_water_send_frame_t;
 void mb_water_send_frame_init(mb_water_send_frame_t* f);
 typedef struct {
-  u8 head;                /* 起始字符 0x76 */
-  u8 len;                 /* 不含本字节数据长度 */
-  u8 run_status_set;      /* 机器运行状态 */
-  u8 temp_env;            /* 环境温度 */
-  u8 temp_set;            /* 设定温度 */
-  u8 oil_l;               /* 最小泵油量 */
-  u8 oil_h;               /* 最大泵油量 */
-  u16 fanspd_l;           /* 最小风速 */
-  u16 fanspd_h;           /* 最大风速 */
-  u8 vol_work;            /* 工作电压 */
-  u8 fuel_type;           /* 燃油类型 */
-  u8 temp_type;           /* 控温类型 */
-  u8 temp_l;              /* 加热温度下限 */
-  u8 temp_h;              /* 加热温度上限 */
-  u8 ignition_power;      /* 点火塞功率 */
-  u8 oilpump_status_set;  /* 手动泵油开关 */
-  u8 temp_shell_overheat; /* 壳体过热保护温度 */
-  u8 mb_param_can_change; /* 是否可更改主板参数 */
-  u16 altitude;           /* 海拔高度 */
-  u16 check;              /* 校验码 */
+  u8 head;               /* 起始字符 0x76 */
+  u8 len;                /* 不含本字节数据长度 */
+  u8 run_status_set;     /* 机器运行状态 */
+  u8 temp_env;           /* 环境温度 */
+  u8 temp_set;           /* 设定温度 */
+  u8 oil_l;              /* 最小泵油量 */
+  u8 oil_h;              /* 最大泵油量 */
+  u16 fanspd_l;          /* 最小风速 */
+  u16 fanspd_h;          /* 最大风速 */
+  u8 vol_work;           /* 工作电压 */
+  u8 hot_mode;           /* 强热模式 */
+  u8 temp_type;          /* 控温类型 */
+  u8 temp_l;             /* 加热温度下限 */
+  u8 temp_h;             /* 加热温度上限 */
+  u8 ignition_power;     /* 点火塞功率 */
+  u8 oilpump_status_set; /* 手动泵油开关 */
+  u8 oil_cap;            /* 油箱容量 */
+  u8 oil_flow;           /* 油泵流量 */
+  u16 altitude;          /* 海拔高度 */
+  u16 check;             /* 校验码 */
 } __attribute__((packed)) mb_wind_send_frame_t;
 void mb_wind_send_frame_init(mb_wind_send_frame_t* f);
 
@@ -104,6 +107,17 @@ typedef struct {
   u16 check;            /* 校验码 */
 } pc_setting_recv_frame_t;
 void pc_setting_recv_frame_parse(pc_setting_recv_frame_t* f, u8* raw);
+#pragma pack(1)
+typedef struct {
+  u8 head;          /* 起始字符 0x89 */
+  u8 len;           /* 不含本字节数据长度 */
+  u8 uuid[8];       /* 设备唯一标识符 */
+  u8 runtime[4];    /* 设备运行时间 */
+  u16 ignition_cnt; /* 点火次数 */
+  u32 reserved;     /* 保留 */
+  u16 check;        /* 校验码 */
+} mb_info_recv_frame_t;
+void mb_info_recv_frame_parse(mb_info_recv_frame_t* f, u8* raw);
 
 // mb_water_send_frame_t f = {
 //     .head = 0x6A, .len = 24, .product_id = 0, .cmd = 0,
@@ -143,8 +157,8 @@ mb_wind_send_frame_t fw = {
     // .temp_h = 35,
     // .ignition_power = 5,
     .oilpump_status_set = 0,
-    .temp_shell_overheat = 250,
-    .mb_param_can_change = 0x47,
+    // .temp_shell_overheat = 250,
+    // .mb_param_can_change = 0x47,
     // .altitude = SWAP16(0),
 };
 
@@ -162,11 +176,12 @@ void uart_status_reset(void) { uart_status.lost_time_out = 200; }
 u8 is_uart_status_lost(void) { return uart_status.lost_time_out == 0; }
 
 void uart_init(void) {
-  GPIOA_SetBits(bTXD1);
-  GPIOA_ModeCfg(bRXD1, GPIO_ModeIN_PU);  // RXD-配置上拉输入
-  GPIOA_ModeCfg(bTXD1, GPIO_ModeOut_PP_5mA);
+  GPIOB_SetBits(bTXD1_);
+  GPIOB_ModeCfg(bRXD1_, GPIO_ModeIN_PU);  // RXD-配置上拉输入
+  GPIOB_ModeCfg(bTXD1_, GPIO_ModeOut_PP_5mA);
   GPIOA_ModeCfg(GPIO_Pin_10, GPIO_ModeOut_PP_5mA);
   UART1_DefInit();
+  GPIOPinRemap(ENABLE, RB_PIN_UART1);  // 使能串口1引脚重映射
   UART_DIR_IN;
   UART1_BaudRateCfg(25000);
   UART1_ByteTrigCfg(UART_7BYTE_TRIG);
@@ -246,7 +261,8 @@ void UART1_IRQHandler(void) {
         user_rx_buffer_write_index += 1;
       }
       mb_wind_recv_frame_parse(&mbfr, uart_rx_buffer);
-      pc_setting_recv_frame_parse(0, uart_rx_buffer);
+      // pc_setting_recv_frame_parse(0, uart_rx_buffer);
+      mb_info_recv_frame_parse(0, uart_rx_buffer);
       uart_status_reset();
       run_status_set_clr();
       break;
@@ -310,7 +326,16 @@ void mb_power_change(void) {
 void mb_wind_send_frame_init(mb_wind_send_frame_t* f) {
   // f->head = 0x76;
   // f->len = 22;
-  // f->run_status_set = 0;
+
+  if(f->run_status_set == 0xEF) f->run_status_set = 0;
+  static u8 mbinfo_cnt = 0;
+  if (mbinfo_cnt < 10) {
+    mbinfo_cnt++;
+  }
+  if (mbinfo_cnt == 9 && f->run_status_set == 0) {
+    mbinfo_cnt = 0;
+    f->run_status_set = 0xEF;
+  }
   f->temp_env = get_temp_env();
   f->temp_set = flash.temp_set;
   f->oil_l = flash.oil_l;
@@ -318,14 +343,14 @@ void mb_wind_send_frame_init(mb_wind_send_frame_t* f) {
   f->fanspd_l = SWAP16(flash.fanspd_l);
   f->fanspd_h = SWAP16(flash.fanspd_h);
   f->vol_work = flash.vol * 10;
-  f->fuel_type = flash.fuel_type;
+  f->hot_mode = 1;
   f->temp_type = flash.temp_type == TEMP_TYPE_AUTO ? 0x32 : 0xCD;
   f->temp_l = flash.temp_l;
   f->temp_h = flash.temp_h;
   f->ignition_power = flash.power;
   // f->oilpump_status_set = 0;
-  f->temp_shell_overheat = 250;
-  f->mb_param_can_change = 0x47;
+  f->oil_cap = oil_cap_table[flash.oil_capacity];
+  f->oil_flow = oil_type_table[flash.oil_flow];
   f->altitude = SWAP16(get_altitude());
 }
 
@@ -382,4 +407,17 @@ void pc_setting_recv_frame_parse(pc_setting_recv_frame_t* f, u8* raw) {
   // f->manufacturer_id = SWAP16(p->manufacturer_id);
   // f->check = SWAP16(p->check);
   flash_save();
+}
+
+MbInfo mb_info;
+
+void mb_info_recv_frame_parse(mb_info_recv_frame_t* f, u8* raw) {
+  mb_info_recv_frame_t* p = (mb_info_recv_frame_t*)raw;
+  u16 check = SWAP16(crc16_modbus(raw, sizeof(mb_info_recv_frame_t) - 2));
+  if (p->check != check) return;
+  // if (p->check != 0x20B3) return;
+  if (p->head != 0x89) return;
+  tmos_memcpy(mb_info.uuid, p->uuid, 8);
+  tmos_memcpy(mb_info.runtime, p->runtime, 4);
+  mb_info.ignition_cnt = SWAP16(p->ignition_cnt);
 }

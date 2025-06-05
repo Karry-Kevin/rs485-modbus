@@ -16,7 +16,7 @@
 #include "CONFIG.h"
 #include "gattprofile.h"
 #include "multiCentral.h"
-
+#include "central_parse_advdata.h"
 /*********************************************************************
  * MACROS
  */
@@ -31,7 +31,7 @@
 #define DEFAULT_MAX_SCAN_RES                10
 
 // Scan duration in 0.625ms
-#define DEFAULT_SCAN_DURATION               2400
+#define DEFAULT_SCAN_DURATION               1000
 
 // Connection min interval in 1.25ms
 #define DEFAULT_MIN_CONNECTION_INTERVAL     20
@@ -143,7 +143,7 @@ enum
 static uint8_t centralTaskId;
 
 // Number of scan results
-static uint8_t centralScanRes;
+uint8_t centralScanRes;
 
 // Scan result list
 static gapDevRec_t centralDevList[DEFAULT_MAX_SCAN_RES];
@@ -317,6 +317,16 @@ uint16_t Central_ProcessEvent(uint8_t task_id, uint16_t events)
         // Start the Device
         GAPRole_CentralStartDevice(centralTaskId, &centralBondCB, &centralRoleCB);
         return (events ^ START_DEVICE_EVT);
+    }
+
+    if(events & START_DISCOVERY_EVT)
+    {
+        // Start the Device
+        PRINT("Discovering...\n");
+        GAPRole_CentralStartDiscovery(DEFAULT_DISCOVERY_MODE,
+                                        DEFAULT_DISCOVERY_ACTIVE_SCAN,
+                                        DEFAULT_DISCOVERY_WHITE_LIST);
+        return (events ^ START_DISCOVERY_EVT);
     }
 
     if(events & ESTABLISH_LINK_TIMEOUT_EVT)
@@ -626,55 +636,61 @@ static void centralEventCB(gapRoleEvent_t *pEvent)
     {
         case GAP_DEVICE_INIT_DONE_EVENT:
         {
-            PRINT("Discovering...\n");
-            GAPRole_CentralStartDiscovery(DEFAULT_DISCOVERY_MODE,
-                                          DEFAULT_DISCOVERY_ACTIVE_SCAN,
-                                          DEFAULT_DISCOVERY_WHITE_LIST);
+            // PRINT("Discovering...\n");
+            // GAPRole_CentralStartDiscovery(DEFAULT_DISCOVERY_MODE,
+            //                               DEFAULT_DISCOVERY_ACTIVE_SCAN,
+            //                               DEFAULT_DISCOVERY_WHITE_LIST);
+            tmos_start_reload_task(centralTaskId, START_DISCOVERY_EVT, MS1_TO_SYSTEM_TIME(1000));
         }
         break;
 
         case GAP_DEVICE_INFO_EVENT:
         {
             // Add device to list
-            centralAddDeviceInfo(pEvent->deviceInfo.addr, pEvent->deviceInfo.addrType);
+            // centralAddDeviceInfo(pEvent->deviceInfo.addr, pEvent->deviceInfo.addrType);
+            central_add_device_info(pEvent->deviceInfo.eventType,
+                                    pEvent->deviceInfo.addrType,
+                                    pEvent->deviceInfo.addr,
+                                    pEvent->deviceInfo.rssi,
+                                    pEvent->deviceInfo.dataLen,
+                                    pEvent->deviceInfo.pEvtData);
         }
         break;
 
         case GAP_DEVICE_DISCOVERY_EVENT:
         {
-            uint8_t i;
+            // PRINT("Device refound...\n");
+            // centralScanRes = 0;
+            // GAPRole_CentralStartDiscovery(DEFAULT_DISCOVERY_MODE,
+            //                               DEFAULT_DISCOVERY_ACTIVE_SCAN,
+            //                               DEFAULT_DISCOVERY_WHITE_LIST);
+            // break;
 
             // See if peer device has been discovered
-            for(i = 0; i < centralScanRes; i++)
-            {
-                if(centralAddrCmp(PeerAddrDef, centralDevList[i].addr))
-                    break;
-            }
+            // uint8_t i;
+            // uint8_t name_data[31]="Broadcaster";
+            // for(i = 0; i < centralScanRes; i++)
+            // {
+            //     if(tmos_memcmp(name_data,ble_device_info[i].ble_adv_parse.ad_local_name, ble_device_info[i].ble_adv_parse.ad_local_name_len))
+            //         break;
+            // }
 
-            // Peer device not found
-            if(i == centralScanRes)
-            {
-                PRINT("Device not found...\n");
-                centralScanRes = 0;
-                GAPRole_CentralStartDiscovery(DEFAULT_DISCOVERY_MODE,
-                                              DEFAULT_DISCOVERY_ACTIVE_SCAN,
-                                              DEFAULT_DISCOVERY_WHITE_LIST);
-                PRINT("Discovering...\n");
-            }
+            // // Peer device not found
+            // if(i == centralScanRes)
+            // {
+            //     PRINT("Device not found...\n");
+            // }
+            // else
+            // {
+            //     PRINT("Device found !!!\n");
+            // }
+            // centralScanRes = 0;
+            // tmos_memset(ble_device_info, 0, sizeof(ble_device_info_t) * max_devices);
+            // GAPRole_CentralStartDiscovery(DEFAULT_DISCOVERY_MODE,
+            //                                 DEFAULT_DISCOVERY_ACTIVE_SCAN,
+            //                                 DEFAULT_DISCOVERY_WHITE_LIST);
+            // tmos_start_task(centralTaskId, START_DISCOVERY_EVT, MS1_TO_SYSTEM_TIME(1000));
 
-            // Peer device found
-            else
-            {
-                PRINT("Device found...\n");
-                GAPRole_CentralEstablishLink(DEFAULT_LINK_HIGH_DUTY_CYCLE,
-                                             DEFAULT_LINK_WHITE_LIST,
-                                             centralDevList[i].addrType,
-                                             centralDevList[i].addr);
-
-                // Start establish link timeout event
-                tmos_start_task(centralTaskId, ESTABLISH_LINK_TIMEOUT_EVT, ESTABLISH_LINK_TIMEOUT);
-                PRINT("Connecting...\n");
-            }
         }
         break;
 

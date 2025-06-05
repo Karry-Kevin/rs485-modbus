@@ -27,6 +27,7 @@ void TMR0_IRQHandler(void)  // TMR0 定时中断
 {
   if (TMR0_GetITFlag(TMR0_3_IT_CYC_END)) {
     TMR0_ClearITFlag(TMR0_3_IT_CYC_END);  // 清除中断标志
-    rf_rx_sm();
+    // rf_rx_sm();
+    EC11_Update();
   }
 }

@@ -9,21 +9,21 @@
 //-----------------------------------------------------------------------------
 // pb12
 // #define HP20X_IIC_SCL   GPIOB
-#define HP20X_IIC_SCL_Pin   GPIO_Pin_12
+#define HP20X_IIC_SCL_Pin   GPIO_Pin_9
 // pb13
 // #define HP20X_IIC_SDA   GPIOB
-#define HP20X_IIC_SDA_Pin   GPIO_Pin_13
+#define HP20X_IIC_SDA_Pin   GPIO_Pin_8
 
-#define IIC_SCL_SET     GPIOB_SetBits(HP20X_IIC_SCL_Pin);
-#define IIC_SCL_CLR     GPIOB_ResetBits(HP20X_IIC_SCL_Pin);
+#define IIC_SCL_SET     GPIOA_SetBits(HP20X_IIC_SCL_Pin);
+#define IIC_SCL_CLR     GPIOA_ResetBits(HP20X_IIC_SCL_Pin);
 
-#define IIC_SDA_SET     GPIOB_SetBits(HP20X_IIC_SDA_Pin);
-#define IIC_SDA_CLR     GPIOB_ResetBits(HP20X_IIC_SDA_Pin);
+#define IIC_SDA_SET     GPIOA_SetBits(HP20X_IIC_SDA_Pin);
+#define IIC_SDA_CLR     GPIOA_ResetBits(HP20X_IIC_SDA_Pin);
 
-#define IIC_SDA_InData  GPIOB_ReadPortPin(HP20X_IIC_SDA_Pin)
+#define IIC_SDA_InData  GPIOA_ReadPortPin(HP20X_IIC_SDA_Pin)
 
-#define SDA_DIR_OUT GPIOB_ModeCfg(HP20X_IIC_SDA_Pin,GPIO_ModeOut_PP_5mA)
-#define SDA_DIR_IN GPIOB_ModeCfg(HP20X_IIC_SDA_Pin,GPIO_ModeIN_Floating)
+#define SDA_DIR_OUT GPIOA_ModeCfg(HP20X_IIC_SDA_Pin,GPIO_ModeOut_PP_5mA)
+#define SDA_DIR_IN GPIOA_ModeCfg(HP20X_IIC_SDA_Pin,GPIO_ModeIN_Floating)
 
 //HP20X_IIC_SDA->INDR & HP20X_IIC_SDA_Pin     //��ȡ�˿� ��ƽֵ
 //GPIO_ReadInputDataBit(HP20X_IIC_SDA,HP20X_IIC_SDA_Pin)
@@ -207,8 +207,8 @@ uint8_t HP20X_IIC_ReadIntReg(uint8_t Reg_ID)//��ȡоƬ״̬
 //===================================================================
 void HP20X_Initial(void)
 {
-    GPIOB_ModeCfg(GPIO_Pin_12,GPIO_ModeOut_PP_5mA);
-    GPIOB_ModeCfg(GPIO_Pin_13,GPIO_ModeOut_PP_5mA);
+    GPIOA_ModeCfg(GPIO_Pin_8,GPIO_ModeOut_PP_5mA);
+    GPIOA_ModeCfg(GPIO_Pin_9,GPIO_ModeOut_PP_5mA);
     HP20X_ReadTime = 0x00;
     AltitudeIndex = 0x00;
     Int_AvgAltitude.DATA = 0x00;

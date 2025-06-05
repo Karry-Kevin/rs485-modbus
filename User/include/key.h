@@ -2,9 +2,9 @@
 #define USER_INCLUDE_KEY_H_
 
 enum Button_IDs {
+  BTN_ENTER,
   BTN_UP,
   BTN_DOWN,
-  BTN_ENTER,
   BTN_POWERON,
 };
 

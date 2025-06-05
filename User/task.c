@@ -15,10 +15,11 @@ tmosEvents task_10ms(tmosTaskID task_id, tmosEvents events) {
     //     UART_Direction_RX;
     //   }
     // }
-    rf_handle();
+    // rf_handle();
     HP20X_DataProcess();
     disp_mq_handle();
-    tm1721_update();
+    tm1650_update();
+    adc_ticks();
     mb_turn_in_handle();
     tmos_start_task(task_10ms_id, USER_EVT_1, MS1_TO_SYSTEM_TIME(10));
     return events ^ USER_EVT_1;
@@ -28,8 +29,6 @@ tmosEvents task_10ms(tmosTaskID task_id, tmosEvents events) {
 tmosEvents task_20ms(tmosTaskID task_id, tmosEvents events) {
   if (events & USER_EVT_1) {
     disp_mq_send((evt_t){G_UPDATE});  // !?
-    button_app_ticks();
-    button_handle();
     tmos_start_task(task_20ms_id, USER_EVT_1, MS1_TO_SYSTEM_TIME(20));
     return events ^ USER_EVT_1;
   }
@@ -37,6 +36,7 @@ tmosEvents task_20ms(tmosTaskID task_id, tmosEvents events) {
 
 tmosEvents task_50ms(tmosTaskID task_id, tmosEvents events) {
   if (events & USER_EVT_1) {
+
     // if (DataChangeUpdataTime > 0) {
     //   if (--DataChangeUpdataTime == 0) {
     //     CRC16_CHECK(&SystemParameter.U8_DATA[4], ROM_CHECK_LENGHT);
@@ -60,12 +60,16 @@ tmosEvents task_50ms(tmosTaskID task_id, tmosEvents events) {
 
 tmosEvents task_100ms(tmosTaskID task_id, tmosEvents events) {
   if (events & USER_EVT_1) {
+    button_app_ticks();
+    button_handle();
     // disp_loop();
     flash_proc();
-    timing_handle();
-    WT588F_AudioPlay();
+    // timing_handle();
+    // WT588F_AudioPlay();
     mb_handle();
+    adc_handle();
     ble_pair_without_password_fsm();
+    ble_rc_tick();
     tmos_start_task(task_100ms_id, USER_EVT_1, MS1_TO_SYSTEM_TIME(100));
     return events ^ USER_EVT_1;
   }
@@ -73,18 +77,19 @@ tmosEvents task_100ms(tmosTaskID task_id, tmosEvents events) {
 
 void app_init(void) {
   ble_init();
-  tm1721_init();
+  adc_init();
+  TM1650_init();
   e3mu_init();
   key_init();
   uart_init();
   disp_init();
-  rf_init();
-  timing_init();
-  WT588F_Play_Initial();
+  // rf_init();
+  // timing_init();
+  // WT588F_Play_Initial();
   HP20X_Initial();
+  EC11_Init();
   Tim0_Init();
-  WT588F_Play_Index(1);
-
+  // WT588F_Play_Index(1);
   task_10ms_id = TMOS_ProcessEventRegister(task_10ms);
   tmos_start_task(task_10ms_id, USER_EVT_1, MS1_TO_SYSTEM_TIME(10));
   task_20ms_id = TMOS_ProcessEventRegister(task_20ms);

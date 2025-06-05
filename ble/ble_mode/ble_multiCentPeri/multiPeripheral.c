@@ -774,6 +774,7 @@ static void Peripheral_LinkTerminated(gapRoleEvent_t *pEvent) {
     GAPRole_SetParameter(GAPROLE_ADVERT_ENABLED, sizeof(uint8_t),
                          &advertising_enable);
   }
+  // ble_mode_centPeri_init();
 }
 
 /*********************************************************************
