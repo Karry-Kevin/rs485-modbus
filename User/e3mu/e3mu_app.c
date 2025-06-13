@@ -40,7 +40,7 @@ static void e3mu_set_default(void) {
   flash.rf_addr_h2 = 0;
   flash.rf_protocal = 1;
   // flash.language = ENGLISH;
-  flash.fuel_type = 0;
+  flash.fuel_type = 1;
   flash.temp_set = 20;
   flash.temp_type = TEMP_TYPE_AUTO;
   flash.password = 1688;
