@@ -39,7 +39,8 @@
         "SH1106_DRV.C": "cpp",
         "ble_app.h": "c",
         "stdint.h": "c",
-        "central_parse_advdata.h": "c"
+        "central_parse_advdata.h": "c",
+        "ADC.C": "cpp"
     },
     "C_Cpp.errorSquiggles": "disabled"
 }
