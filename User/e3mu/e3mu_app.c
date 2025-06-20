@@ -53,8 +53,8 @@ static void e3mu_set_default(void) {
   flash.auto_control = 0;
   flash.temp_l = 8;
   flash.temp_h = 35;
-  flash.oil_capacity = 1;
-  flash.oil_flow = 3;
+  flash.oil_capacity = 5;
+  flash.oil_flow = 1;
   flash.para_version = PARA_VERSION;
   e3mu_save();
 }
@@ -102,6 +102,8 @@ static void e3mu_save(void) {
   e3mu_set(EE_TEMP_H, flash.temp_h);
   e3mu_set(EE_FANSPD_L, flash.fanspd_l);
   e3mu_set(EE_FANSPD_H, flash.fanspd_h);
+  e3mu_set(EE_OIL_CAPACITY, flash.oil_capacity);
+  e3mu_set(EE_OIL_FLOW, flash.oil_flow);
   e3mu_set(EE_PARA_VERSION, PARA_VERSION); // 必须在最后
 }
 

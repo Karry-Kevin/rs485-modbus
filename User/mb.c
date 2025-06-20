@@ -347,11 +347,11 @@ void mb_wind_send_frame_init(mb_wind_send_frame_t* f) {
   f->temp_type = flash.temp_type == TEMP_TYPE_AUTO ? 0x32 : 0xCD;
   f->temp_l = flash.temp_l;
   f->temp_h = flash.temp_h;
-  f->ignition_power = flash.power;
+  f->ignition_power = (flash.power-65)/5;
   // f->oilpump_status_set = 0;
   f->oil_cap = oil_cap_table[flash.oil_capacity];
   f->oil_flow = oil_type_table[flash.oil_flow];
-  f->altitude = SWAP16(get_altitude());
+  f->altitude = SWAP16(get_altitude()/10);
 }
 
 void mb_wind_recv_frame_parse(mb_wind_recv_frame_t* f, u8* raw) {
