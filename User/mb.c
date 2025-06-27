@@ -163,8 +163,9 @@ mb_wind_send_frame_t fw = {
 };
 
 mb_wind_recv_frame_t mbfr;
-
+u8 is_sending = 0;
 void mb_send(void) {
+  is_sending = 1;
   UART_DIR_OUT;
   mb_wind_send_frame_init(&fw);
   fw.check = SWAP16(crc16_modbus(&fw, sizeof(fw) - 2));
@@ -176,10 +177,10 @@ void uart_status_reset(void) { uart_status.lost_time_out = 200; }
 u8 is_uart_status_lost(void) { return uart_status.lost_time_out == 0; }
 
 void uart_init(void) {
+  uart_status_reset();
   GPIOB_SetBits(bTXD1_);
   GPIOB_ModeCfg(bRXD1_, GPIO_ModeIN_PU);  // RXD-配置上拉输入
   GPIOB_ModeCfg(bTXD1_, GPIO_ModeOut_PP_5mA);
-  GPIOA_ModeCfg(GPIO_Pin_10, GPIO_ModeOut_PP_5mA);
   UART1_DefInit();
   GPIOPinRemap(ENABLE, RB_PIN_UART1);  // 使能串口1引脚重映射
   UART_DIR_IN;
@@ -188,31 +189,38 @@ void uart_init(void) {
   UART1_INTCfg(ENABLE, RB_IER_RECV_RDY | RB_IER_LINE_STAT);
   PFIC_EnableIRQ(UART1_IRQn);
 
-  uart_status_reset();
   //  uart1
+  GPIOA_ModeCfg(GPIO_Pin_10, GPIO_ModeOut_PP_5mA);
 }
 
 static void mb_start_sending(void) {
   UART_DIR_OUT;
-  uart_status.turn_in_cnt = 2;
-}
-
-void mb_turn_in_handle(void) {
-  APPROACH_ZERO(uart_status.turn_in_cnt);
-  if (uart_status.turn_in_cnt == 0) UART_DIR_IN;
+  uart_status.turn_in_cnt = 3;
 }
 
 uint16_t user_rx_buffer_length_mask = 1024 - 1;
 uint16_t user_rx_buffer_write_index = 0;
 uint8_t uart_rx_buffer[1024];
 
+void mb_turn_in_handle(void) {
+  APPROACH_ZERO(uart_status.turn_in_cnt);
+  if (uart_status.turn_in_cnt == 1) {
+    is_sending = 0;
+    UART_DIR_IN;
+
+    // while (R8_UART1_RFC) (void)R8_UART1_RBR;  // 清空接收缓冲区
+    // tmos_memset(uart_rx_buffer, 0, 24);
+    // user_rx_buffer_write_index = 0;
+  }
+}
+
 void mb_handle(void) {
   APPROACH_ZERO(uart_status.lost_time_out);
   if (uart_status.send_gap-- == 0) {
     uart_status.send_gap = 3;
     mb_start_sending();
+
     mb_send();
-    user_rx_buffer_write_index = 0;
   }
 }
 
@@ -223,7 +231,8 @@ void mb_send_immediately(void) {
 u8 _is_power_off(void) {
   if (mbfr.run_status_get == 1 || mbfr.run_status_get == 2 ||
       mbfr.run_status_get == 3 || mbfr.run_status_get == 4 ||
-      mbfr.run_status_get == 5) {  // on
+      mbfr.run_status_get == 5 || mbfr.run_status_get == TASK_OnlyFanRun ||
+      mbfr.run_status_get == TASK_Cleaning) {  // on
     return 0;
   } else if (mbfr.run_status_get == 0 || mbfr.run_status_get == 6 ||
              mbfr.run_status_get == 7 || mbfr.run_status_get == 8) {  // off
@@ -244,32 +253,52 @@ void run_status_set_clr(void) {
     WT588F_Play_Index(5);
     set_main_st_on_off_freeze(0);
   }
-}
-
-__INTERRUPT
-__HIGH_CODE
-void UART1_IRQHandler(void) {
-  switch (UART1_GetITFlag()) {
-    case UART_II_LINE_STAT:  // 线路状态错误
-      UART1_GetLinSTA();
-      break;
-    case UART_II_RECV_RDY:
-    case UART_II_RECV_TOUT:
-      while (R8_UART1_RFC) {
-        uart_rx_buffer[user_rx_buffer_write_index &
-                       user_rx_buffer_length_mask] = R8_UART1_RBR;
-        user_rx_buffer_write_index += 1;
-      }
-      mb_wind_recv_frame_parse(&mbfr, uart_rx_buffer);
-      // pc_setting_recv_frame_parse(0, uart_rx_buffer);
-      mb_info_recv_frame_parse(0, uart_rx_buffer);
-      uart_status_reset();
-      run_status_set_clr();
-      break;
-    default:
-      break;
+  if (fw.run_status_set == Old_FuelReset && mbfr.oilpercent == 100) {
+    fw.run_status_set = Old_Null;
+  }
+  static u8 last_state = 0x00;
+  if (last_state != mbfr.run_status_get) {
+    last_state = mbfr.run_status_get;
+    fw.run_status_set = Old_Null;
   }
 }
+
+// __INTERRUPT
+// __HIGH_CODE
+// void UART1_IRQHandler(void) {
+//   switch (UART1_GetITFlag()) {
+//     case UART_II_LINE_STAT:  // 线路状态错误
+//       UART1_GetLinSTA();
+//       break;
+//     case UART_II_RECV_RDY:
+//     case UART_II_RECV_TOUT:
+//       if (is_sending == 1) {
+//         while (R8_UART1_RFC) (void)R8_UART1_RBR;  // 丢弃数据
+//         return;
+//       }
+
+//       while (R8_UART1_RFC) {
+//         uart_rx_buffer[user_rx_buffer_write_index++] = R8_UART1_RBR;
+//       }
+
+//       if (uart_rx_buffer[0] == 0x76 && uart_rx_buffer[1] == 0x16 &&
+//           user_rx_buffer_write_index >= sizeof(mb_wind_recv_frame_t)) {
+//         mb_wind_recv_frame_parse(&mbfr, uart_rx_buffer);
+//         memset(uart_rx_buffer, 0, sizeof(uart_rx_buffer));
+//       }
+//       // pc_setting_recv_frame_parse(0, uart_rx_buffer);
+//       if (uart_rx_buffer[0] == 0x89 && uart_rx_buffer[1] == 20 &&
+//           user_rx_buffer_write_index >= sizeof(mb_info_recv_frame_t)) {
+//         mb_info_recv_frame_parse(0, uart_rx_buffer);
+//         memset(uart_rx_buffer, 0, sizeof(uart_rx_buffer));
+//       }
+//       uart_status_reset();
+//       run_status_set_clr();
+//       break;
+//     default:
+//       break;
+//   }
+// }
 u8 get_ignition_current(void) { return mbfr.ignition_curr; }
 i16 get_temp_shell(void) { return (i16)mbfr.temp_shell; }
 u16 get_vol(void) { return mbfr.vol; }
@@ -292,10 +321,17 @@ u8 is_power_off(void) {
 }
 
 void mb_oilpump_set(u8 is_on) {
-  if (is_on)
+  if (mbfr.run_status_get != 0) return;
+  if (is_on) {
     fw.oilpump_status_set = Old_PumpOil;
-  else
+    // WT588F_Play_Index(20);
+    // POWER_KEEP;
+  } else {
     fw.oilpump_status_set = Old_ExitPumpOil;
+    // WT588F_Play_Index(21);
+    // POWER_RELEASE;
+    mbfr.oilrate = 0;
+  }
   mb_send_immediately();
 }
 u8 get_mb_oilpump_status_set(void) {
@@ -306,15 +342,56 @@ u8 get_mb_oilpump_status_set(void) {
 }
 u8 is_mb_oilpump(void) { return mbfr.oilrate == 0 ? 0 : 1; }
 
+void mb_oilpump_change(void) {
+  if (get_mb_oilpump_status_set())
+    mb_oilpump_set(0);
+  else
+    mb_oilpump_set(1);
+}
+
+u8 wait_complete_power_off = 0;
 void mb_power_on(void) {
   if (!_is_power_off()) return;
   fw.run_status_set = Old_PowerOn;
   mb_send_immediately();
+  wait_complete_power_off = 1;
+  // POWER_KEEP;
 }
+
+//void mb_on_complete_power_off(void) {
+//  if (wait_complete_power_off == 1 && mbfr.run_status_get == 0 &&
+//      fw.run_status_set != Old_PowerOn && fw.run_status_set != Start_only_fan) {
+//    wait_complete_power_off = 0;
+//    // POWER_RELEASE;
+//    if (get_ble_conn() == 0 && get_error() == 0) {
+//      page_jump_to(PAGE_DORMANCY);
+//    }
+//  }
+//}
+// 故障开不了机
+void mb_on_error_power_off(void) {
+  if (get_error() != 0 && mbfr.run_status_get == 0) {
+    // POWER_RELEASE;
+  }
+}
+
+void mb_on_oilpump_off(void) {
+  u8 last_oilpump_rate = 0;
+  if (last_oilpump_rate != mbfr.oilrate) {
+    // 手动泵油停止
+    if (last_oilpump_rate != 0 && mbfr.oilrate == 0 &&
+        mbfr.run_status_get == 0) {
+      // POWER_RELEASE;
+    }
+    last_oilpump_rate = mbfr.oilrate;
+  }
+}
+
 void mb_power_off(void) {
   if (_is_power_off()) return;
   fw.run_status_set = Old_PowerOff;
   mb_send_immediately();
+  // wait_complete_power_off = 1;
 }
 void mb_power_change(void) {
   if (is_power_off())
@@ -327,16 +404,16 @@ void mb_wind_send_frame_init(mb_wind_send_frame_t* f) {
   // f->head = 0x76;
   // f->len = 22;
 
-  if(f->run_status_set == 0xEF) f->run_status_set = 0;
+  if (f->run_status_set == 0xEF) f->run_status_set = 0;
   static u8 mbinfo_cnt = 0;
   if (mbinfo_cnt < 10) {
     mbinfo_cnt++;
   }
-  if (mbinfo_cnt == 9 && f->run_status_set == 0) {
+  if (mbinfo_cnt == 10 && f->run_status_set == 0) {
     mbinfo_cnt = 0;
     f->run_status_set = 0xEF;
   }
-  f->temp_env = get_temp_env();
+  f->temp_env = ptc_temp;
   f->temp_set = flash.temp_set;
   f->oil_l = flash.oil_l;
   f->oil_h = flash.oil_h;
@@ -347,11 +424,11 @@ void mb_wind_send_frame_init(mb_wind_send_frame_t* f) {
   f->temp_type = flash.temp_type == TEMP_TYPE_AUTO ? 0x32 : 0xCD;
   f->temp_l = flash.temp_l;
   f->temp_h = flash.temp_h;
-  f->ignition_power = (flash.power-65)/5;
+  f->ignition_power = (flash.power - 65) / 5;
   // f->oilpump_status_set = 0;
   f->oil_cap = oil_cap_table[flash.oil_capacity];
   f->oil_flow = oil_type_table[flash.oil_flow];
-  f->altitude = SWAP16(get_altitude()/10);
+  f->altitude = SWAP16(get_altitude() / 10);
 }
 
 void mb_wind_recv_frame_parse(mb_wind_recv_frame_t* f, u8* raw) {
@@ -420,4 +497,231 @@ void mb_info_recv_frame_parse(mb_info_recv_frame_t* f, u8* raw) {
   tmos_memcpy(mb_info.uuid, p->uuid, 8);
   tmos_memcpy(mb_info.runtime, p->runtime, 4);
   mb_info.ignition_cnt = SWAP16(p->ignition_cnt);
+}
+
+void mb_clean(void) {
+  if (mbfr.run_status_get == 0) {
+   fw.run_status_set = START_CLEANING_MODE;
+    wait_complete_power_off = 1;
+    // POWER_KEEP;
+  }
+}
+
+void mb_only_fan(void) {
+  if (mbfr.run_status_get == 0) {
+   fw.run_status_set = Start_only_fan;
+    wait_complete_power_off = 1;
+    // POWER_KEEP;
+  }
+}
+
+void mb_fuel_reset(void) {
+  if (mbfr.oilpercent != 100) {
+   fw.run_status_set = Old_FuelReset;
+  }
+}
+
+#define UART_RX_BUF_SIZE 256
+#define UART_RX_BUF_MASK (UART_RX_BUF_SIZE - 1)
+
+typedef struct {
+  volatile uint16_t read_index;
+  volatile uint16_t write_index;
+  uint8_t buffer[UART_RX_BUF_SIZE];
+} uart_ring_buffer_t;
+
+static uart_ring_buffer_t uart_rx_rb;
+static uint8_t uart_rx_timeout_cnt = 0;
+
+// ======================== 初始化函数 ========================
+void uart_rx_buffer_init(void) {
+  tmos_memset(&uart_rx_rb, 0, sizeof(uart_ring_buffer_t));
+  uart_rx_timeout_cnt = 0;
+}
+
+// ======================== 中断处理函数 ========================
+__INTERRUPT
+__HIGH_CODE
+void UART1_IRQHandler(void) {
+  switch (UART1_GetITFlag()) {
+    case UART_II_LINE_STAT:
+      UART1_GetLinSTA();  // 处理线路错误
+      break;
+
+    case UART_II_RECV_RDY:
+    case UART_II_RECV_TOUT:
+      if (is_sending) {
+        while (R8_UART1_RFC) (void)R8_UART1_RBR;  // 丢弃发送期间的数据
+        return;
+      }
+
+      // 高效接收数据到环形缓冲区
+      while (R8_UART1_RFC) {
+        uint16_t next_index = (uart_rx_rb.write_index + 1) & UART_RX_BUF_MASK;
+
+        // 仅当缓冲区有空间时存储
+        if (next_index != uart_rx_rb.read_index) {
+          uart_rx_rb.buffer[uart_rx_rb.write_index] = R8_UART1_RBR;
+          uart_rx_rb.write_index = next_index;
+
+          // 触发帧处理（在中断中处理第一个字节）
+          if (uart_rx_rb.write_index == 1) {
+            uart_process_received_frames();
+          }
+        }
+      }
+      break;
+
+    default:
+      break;
+  }
+}
+
+// ======================== 状态机重定义 ========================
+typedef enum {
+  FRAME_IDLE,        // 等待帧头
+  FRAME_TYPE_CHECK,  // 验证帧类型和长度
+  FRAME_RECEIVING,   // 接收数据部分
+  FRAME_COMPLETE     // 完成接收
+} frame_state_t;
+
+// ======================== 帧类型定义 ========================
+typedef struct {
+  uint8_t frame_head;
+  uint8_t frame_length;
+  uint16_t full_frame_size;
+} frame_profile_t;
+
+// 已知帧类型配置表
+static const frame_profile_t frame_profiles[] = {
+    {0x76, 0x16, sizeof(mb_wind_recv_frame_t)},    // 风暖接收帧
+    {0x89, 0x14, sizeof(mb_info_recv_frame_t)},    // 信息帧
+    {0xFF, 0x1E, sizeof(pc_setting_recv_frame_t)}  // PC设置帧
+};
+#define FRAME_TYPE_COUNT (sizeof(frame_profiles) / sizeof(frame_profiles[0]))
+
+// ======================== 帧解析状态机 ========================
+void uart_process_received_frames(void) {
+  static frame_state_t state = FRAME_IDLE;
+  static uint8_t frame_type_idx = 0;
+  static uint16_t bytes_received = 0;
+  static uint16_t frame_length = 0;
+  static uint8_t frame_buffer[32];  // 最大帧长度
+
+  while (uart_rx_rb.read_index != uart_rx_rb.write_index) {
+    uint8_t data = uart_rx_rb.buffer[uart_rx_rb.read_index];
+    uart_rx_rb.read_index = (uart_rx_rb.read_index + 1) & UART_RX_BUF_MASK;
+    switch (state) {
+      case FRAME_IDLE:
+        // 检查是否为有效帧头
+        for (frame_type_idx = 0; frame_type_idx < FRAME_TYPE_COUNT;
+             frame_type_idx++) {
+          if (data == frame_profiles[frame_type_idx].frame_head) {
+            frame_buffer[0] = data;
+            bytes_received = 1;
+            state = FRAME_TYPE_CHECK;
+            break;
+          }
+        }
+        // 无效帧头则丢弃
+        if (state != FRAME_TYPE_CHECK) {
+          // 可选：记录无效帧头计数
+        }
+        break;
+
+      case FRAME_TYPE_CHECK:
+        frame_buffer[bytes_received++] = data;
+
+        // 验证长度字节是否符合预期
+        if (data == frame_profiles[frame_type_idx].frame_length) {
+          frame_length = frame_profiles[frame_type_idx].full_frame_size;
+          state = FRAME_RECEIVING;
+
+          // 特殊处理：如果帧长度只有2字节（头+长度）
+          if (bytes_received >= frame_length) {
+            state = FRAME_COMPLETE;
+          }
+        } else {
+          // 长度不匹配，立即丢弃帧
+          state = FRAME_IDLE;
+          // 可选：记录错误类型
+        }
+        break;
+
+      case FRAME_RECEIVING:
+        frame_buffer[bytes_received++] = data;
+
+        // 检查是否接收完整帧
+        if (bytes_received >= frame_length) {
+          state = FRAME_COMPLETE;
+        }
+        break;
+
+      case FRAME_COMPLETE:
+        // 处理完整帧
+        process_complete_frame(frame_type_idx, frame_buffer, frame_length);
+
+        // 重置状态机
+        state = FRAME_IDLE;
+        bytes_received = 0;
+        break;
+    }
+  }
+}
+
+// ======================== 帧处理函数 ========================
+void process_complete_frame(uint8_t type_idx, uint8_t* frame_data,
+                            uint16_t length) {
+  // 校验CRC
+  // uint16_t calc_crc = crc16_modbus(frame_data, length - 2);
+  // uint16_t recv_crc = (frame_data[length-1] << 8) | frame_data[length-2];
+
+  // if (calc_crc != recv_crc) {
+  //     // CRC校验失败
+  //     return;
+  // }
+
+  // 根据帧类型分发处理
+  switch (type_idx) {
+    case 0:  // 0x76 风暖帧
+      mb_wind_recv_frame_parse(&mbfr, frame_data);
+      run_status_set_clr();
+      uart_status_reset();  // 重置超时计数器
+      break;
+
+    case 1:  // 0x89 信息帧
+      mb_info_recv_frame_parse(&mb_info, frame_data);
+      uart_status_reset();  // 重置超时计数器
+      break;
+
+    case 2:  // 0xFF PC设置帧
+      pc_setting_recv_frame_parse(&pcfr, frame_data);
+      uart_status_reset();  // 重置超时计数器
+      flash_save();
+      break;
+  }
+}
+
+// ======================== 主循环集成 ========================
+void _mb_handle(void) {
+  APPROACH_ZERO(uart_status.lost_time_out);
+
+  // 超时处理
+  // if (uart_rx_timeout_cnt && (--uart_rx_timeout_cnt == 0)) {
+  //     // 超时后强制重置状态机
+  //     uart_process_received_frames(); // 处理可能存在的半帧
+  //     UART_DIR_IN;
+  // }
+
+  // 正常发送处理
+  if (uart_status.send_gap-- == 0) {
+    uart_status.send_gap = 3;
+    mb_start_sending();
+    mb_send();
+  }
+
+  // 主循环中处理帧
+  uart_process_received_frames();
+//  mb_on_complete_power_off();
+  // mb_on_error_power_off();
 }

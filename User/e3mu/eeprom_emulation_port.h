@@ -12,7 +12,7 @@
 
 #define EE_ITEM_SIZE	8		// 写入 4 字对齐
 
-#define SW_LOG_INFO(...) printf(__VA_ARGS__);
+#define SW_LOG_INFO(...) //printf(__VA_ARGS__);
 
 
 static inline void EE_FlashErase(uint32_t page)

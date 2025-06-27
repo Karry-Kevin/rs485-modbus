@@ -83,6 +83,8 @@ enum {
     TASK_Shutdown       = 0x08, //关机结束
     TASK_Pump_Oil       = 0xAC, //手动泵油
     TASK_OnlyFanRun     = 0xAB, //通风模式
+    TASK_Cleaning       = 0xAA,
+    TASK_AUTO_SS        = 0xA0
 };
 
 enum {
@@ -106,6 +108,12 @@ enum {
     Old_ExitPumpOil = 0x55,//退出泵油
     Old_PowerOn = 0xA0,//开机
     Old_PowerOff = 0x05,//关机
+    Old_FuelReset = 0x50,
+    START_CLEANING_MODE = 0xA1,
+    STOP_CLEANING_MODE = Old_PowerOff,
+	Start_only_fan = 0xAB,
+	Stop_only_fan = Old_PowerOff,
+    Add_need_board_info = 0xEF,
 };
 
 enum {

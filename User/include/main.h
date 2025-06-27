@@ -34,5 +34,6 @@
 #include "tm1721_app.h"
 #include "ec11_drv.h"
 #include "drv_adc.h"
+#include "drv_wt588e.h"
 
 #endif /* USER_INCLUDE_MAIN_H_ */

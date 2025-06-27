@@ -44,7 +44,7 @@ static inline void temp_type_set(u8 type) {
 }
 
 static inline void language_change(void) {
-  CYCLE_0(flash.language, 3);
+  CYCLE_0(flash.language, 4);
   flash_save();
   WT588F_Play_Index(1);
 }
@@ -61,8 +61,14 @@ void mb_oilpump_set(u8 is_on);
 u8 get_mb_oilpump_status(void);
 
 static inline void sound_mute_change(void) {
-  AudioData.AudioSwitch = 0xAA - AudioData.AudioSwitch;
+  flash.sound_switch = 1 - flash.sound_switch;
+  flash_save();
 }
+//static inline void language_change(void) {
+//  flash.language = (flash.language + 1) % 4;
+//  flash_save();
+//  WT588F_Play_Index(1);
+//}
 
 u8 is_power_off(void);
 void mb_power_on(void);

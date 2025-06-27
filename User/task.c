@@ -20,6 +20,7 @@ tmosEvents task_10ms(tmosTaskID task_id, tmosEvents events) {
     disp_mq_handle();
     tm1650_update();
     adc_ticks();
+    wt588e.ticks(&wt588e);
     mb_turn_in_handle();
     tmos_start_task(task_10ms_id, USER_EVT_1, MS1_TO_SYSTEM_TIME(10));
     return events ^ USER_EVT_1;
@@ -64,9 +65,10 @@ tmosEvents task_100ms(tmosTaskID task_id, tmosEvents events) {
     button_handle();
     // disp_loop();
     flash_proc();
+    wt588e_handle(&wt588e);
     // timing_handle();
     // WT588F_AudioPlay();
-    mb_handle();
+    _mb_handle();
     adc_handle();
     ble_pair_without_password_fsm();
     ble_rc_tick();
@@ -85,11 +87,13 @@ void app_init(void) {
   disp_init();
   // rf_init();
   // timing_init();
-  // WT588F_Play_Initial();
   HP20X_Initial();
   EC11_Init();
   Tim0_Init();
-  // WT588F_Play_Index(1);
+  wt588e_init(&wt588e);
+  wt588e.set_play_index(&wt588e,0x01);
+  wt588e_handle(&wt588e);
+
   task_10ms_id = TMOS_ProcessEventRegister(task_10ms);
   tmos_start_task(task_10ms_id, USER_EVT_1, MS1_TO_SYSTEM_TIME(10));
   task_20ms_id = TMOS_ProcessEventRegister(task_20ms);

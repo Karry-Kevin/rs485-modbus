@@ -101,7 +101,7 @@ void disp_mq_handle(void) {
   evt_t evt;
   disp_mq_recv(&evt);
   if (evt.type == EVT_NULL) return;
-  if (evt.page != disp.page_now) return;
+  // if (evt.page != disp.page_now) return;
   switch (evt.type) {
     case G_INIT:
       disp_page[evt.page].init(evt);
@@ -245,14 +245,14 @@ void PAGE_MAIN_update(evt_t evt) {
       break;
     case MAIN_ALTITUDE:
       W_MOUNTAIN_disp();
-      MAIN_st.src = get_altitude()/1000;
+      MAIN_st.src = get_altitude() / 1000;
       // 21400 = 2140.0
       if (MAIN_st.src / 10 <= 9) {
         w_num_clr(0);
         w_num_set(1, MAIN_st.src / 10 % 10);
         w_num_set(2, MAIN_st.src % 10);
         W_dot_2_disp();
-      } 
+      }
       // else if (MAIN_st.src / 10 <= 99) {
       //   w_num_clr(0);
       //   w_num_set(1, MAIN_st.src / 100);
@@ -370,13 +370,19 @@ void PAGE_MAIN_input(evt_t evt) {
             case 3:
               ble_rc_start_pair();
               break;
-            // case 4:
-            //   sound_mute_change();
-            //   break;
+            case 4:
+              language_change();
+              break;
+            case 5:
+              page_jump_to(PAGE_OILPUMP);
+              break;
+            case 6:
+              sound_mute_change();
+              break;
           }
           break;
-          case LONG_PRESS_START:
-              mb_power_change();
+        case LONG_PRESS_START:
+          mb_power_change();
           break;
       }
       break;
@@ -439,12 +445,12 @@ struct {
   u8 is_on;
 } OILPUMP_st;
 
-void PAGE_OILPUMP_init(evt_t evt) {}
+void PAGE_OILPUMP_init(evt_t evt) {OILPUMP_st.is_on = 0;}
 void PAGE_OILPUMP_update(evt_t evt) {
   tm1650_ram_clear();
   W_H_disp();
   w_num_set(1, 10);
-  mb_oilpump_set(OILPUMP_st.is_on);
+  // mb_oilpump_set(OILPUMP_st.is_on);
   if (OILPUMP_st.is_on)
     W_on_disp();
   else
@@ -458,7 +464,7 @@ void PAGE_OILPUMP_update(evt_t evt) {
   w_num_disp();
   W_DEFAULT_BG_disp();
 }
-void PAGE_OILPUMP_exit(evt_t evt) {}
+void PAGE_OILPUMP_exit(evt_t evt) { mb_oilpump_set(0); }
 void PAGE_OILPUMP_input(evt_t evt) {
   u8 btn_id = evt.pl1;
   PressEvent pevt = evt.pl2;
@@ -469,6 +475,7 @@ void PAGE_OILPUMP_input(evt_t evt) {
       switch (pevt) {
         case PRESS_DOWN:
           OILPUMP_st.is_on = btn_id == BTN_UP ? 1 : 0;
+          mb_oilpump_set(OILPUMP_st.is_on);
           if (btn_id == BTN_UP)
             WT588F_Play_Index(20);
           else
@@ -477,15 +484,15 @@ void PAGE_OILPUMP_input(evt_t evt) {
       }
       break;
     case BTN_ENTER:
-      // switch (pevt) {
-      //   case PRESS_REPEAT:
-      page_jump_to(PAGE_MAIN);
-      //     break;
-      // }
+      switch (pevt) {
+        case PRESS_REPEAT:
+          page_jump_to(PAGE_MAIN);
+          break;
+      }
       break;
-    case BTN_POWERON:
-      page_jump_to(PAGE_MAIN);
-      break;
+    // case BTN_POWERON:
+    //   page_jump_to(PAGE_MAIN);
+    //   break;
   }
 }
 
@@ -813,7 +820,7 @@ void PAGE_SETTING_input(evt_t evt) {
 
           } else if (SETTING_st.index == SETTING_OIL_H) {
             cycle_value(&SETTING_st.src, btn_id == BTN_UP ? 1 : -1,
-                        MAX(flash.oil_l + 10,20), 90);
+                        MAX(flash.oil_l + 10, 20), 90);
 
           } else if (SETTING_st.index == SETTING_FANSPD_L) {
             if (SETTING_st.cursor == 0)
@@ -880,7 +887,8 @@ void PAGE_SETTING_input(evt_t evt) {
             flash.oil_l = SETTING_st.src;
             CYCLE_0(SETTING_st.index, 9);
             SETTING_st.src = flash.oil_h;
-            cycle_value_stuckly(&SETTING_st.src, 0, MAX(flash.oil_l + 10,20), 90);
+            cycle_value_stuckly(&SETTING_st.src, 0, MAX(flash.oil_l + 10, 20),
+                                90);
           } else if (SETTING_st.index == SETTING_OIL_H) {
             flash.oil_h = SETTING_st.src;
             CYCLE_0(SETTING_st.index, 9);
@@ -984,11 +992,11 @@ void PAGE_ERROR_update(evt_t evt) {
     __BLINKON { w_num_clr(0); }
     w_num_disp();
     // W_DEFAULT_BG_disp();
-    // APPROACH_ZERO(ERROR_st.err_sound_play_gap);
-    // if (ERROR_st.err_sound_play_gap == 0) {
-    //   ERROR_st.err_sound_play_gap = 200;
-    //   WT588F_Play_Index(5 + get_error());
-    // }
+    APPROACH_ZERO(ERROR_st.err_sound_play_gap);
+    if (ERROR_st.err_sound_play_gap == 0) {
+      ERROR_st.err_sound_play_gap = 200;
+      WT588F_Play_Index(5 + get_error());
+    }
   }
   if (!is_error()) page_jump_to(PAGE_MAIN);
 }
@@ -1036,6 +1044,9 @@ void PAGE_ERROR_input(evt_t evt) {
             //   WT588F_Play_Index(1);
             //   break;
             case 4:
+              language_change();
+              break;
+            case 6:
               sound_mute_change();
               break;
           }

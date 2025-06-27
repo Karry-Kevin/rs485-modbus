@@ -40,7 +40,8 @@
         "ble_app.h": "c",
         "stdint.h": "c",
         "central_parse_advdata.h": "c",
-        "ADC.C": "cpp"
+        "ADC.C": "cpp",
+        "tm1721_app.h": "c"
     },
     "C_Cpp.errorSquiggles": "disabled"
 }

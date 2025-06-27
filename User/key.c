@@ -19,7 +19,7 @@ tm1721_key_t key_value;
 // #define KEY_VALUE_ENTER key_value.k3    // right mid
 // #define KEY_VALUE_POWERON key_value.k1  // left low
 
-#define KEY_VALUE_ENTER ((GPIOA_ReadPortPin(GPIO_Pin_13)) ? 1 : 0)
+#define KEY_VALUE_ENTER ((GPIOA_ReadPortPin(GPIO_Pin_5)) ? 1 : 0)
 
 void key_value_update(void) {
   // memset(key_value.data, 0, 3);
@@ -36,7 +36,7 @@ struct Button btn[4];
 u8 read_button_gpio(u8 button_id);
 
 void key_init(void) {
-  GPIOA_ModeCfg(GPIO_Pin_13, GPIO_ModeIN_PU);
+  GPIOA_ModeCfg(GPIO_Pin_5, GPIO_ModeIN_PU);
   button_init(&btn[0], read_button_gpio, 0, BTN_ENTER);
   // button_init(&btn[1], read_button_gpio, 1, BTN_DOWN);
   // button_init(&btn[2], read_button_gpio, 1, BTN_ENTER);

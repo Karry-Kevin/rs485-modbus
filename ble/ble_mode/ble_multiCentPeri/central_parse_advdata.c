@@ -14,6 +14,7 @@ void ble_rc_start_pair(void) {
   ble_rc.pair_cnt = 150;  // 设置配对标志
   flash.rf_addr = 0;
   flash.rf_addr_h2 = 0;
+  WT588F_Play_Index(16);
 }
 
 u8 is_ble_rc_pair(void) { return ble_rc.pair_cnt != 0; }
@@ -101,9 +102,10 @@ void central_add_device_info(uint8_t eventType, uint8_t addrType,
       tmos_memcpy(&flash.rf_addr, pAddr, 4);
       tmos_memcpy(&flash.rf_addr_h2, pAddr + 4, 2);
       flash_save();
+      WT588F_Play_Index(17);
     }
     if (is_been_paired()) ad_data_user_cb(ble_dev.ad_specific_data, 4);
-  } 
+  }
 }
 // 广播包解析函数
 void parse_advertising_data(ble_adv_parse_t *ble_adv_parse, uint8_t *adv_data,
@@ -177,9 +179,20 @@ void ad_data_user_cb(u8 *data, u8 len) {
   f.pair = (data[3] & 0x80) >> 7;
   f.key = data[3] & 0x7F;
 
-  flash.temp_set = data[2] & 0x7F;
-  flash.temp_type = (data[2] & 0x80) >> 7;
-  temp_set_is_changed();
+  // flash.temp_set = data[2] & 0x7F;
+  // flash.temp_type = (data[2] & 0x80) >> 7;
+
+  u8 fore_temp = flash.temp_set;
+  set_temp_set(data[2] & 0x7F);
+  if (flash.temp_set > fore_temp)
+    WT588F_Play_Index(3);
+  else if (flash.temp_set < fore_temp)
+    WT588F_Play_Index(4);
+  // temp_set_is_changed();
+
+  temp_type_set(!(((data[2] & 0x80) >> 7) == 0) ? TEMP_TYPE_AUTO
+                                                : TEMP_TYPE_MAMUAL);
+  flash_save();
   if (f.key == 8) {
     mb_power_on();
   } else if (f.key == 4) {

@@ -89,27 +89,27 @@ extern void page_main_dormancy_awake(void);
 // �������  : None.
 // ���ز���  : None.
 /*********************************************************************************************/
-void WT588F_Play_Index(uint8_t Index) {
-//    PRINT("\n .. WT588F_Play_Index .. \n");
-    page_main_dormancy_awake();
-    if (AudioData.AudioIndex!=Index || (AudioData.AudioIndex!=3 && AudioData.AudioIndex!=4) ) {
-        AudioData.AudioVolume = 0xEF; //�������
-        AudioData.AudioIndex = Index;
-#if (VoiceType == Multilingual) //��������
-        if ((Index > 5) && (Index < 16))
-#elif   (VoiceType == Korean)   //����
-                if((Index >2)&&(Index <13))
-#elif   (VoiceType == Chinese)  //����
-                if((Index >4)&&(Index <15))
-#endif
-                {
-            AudioData.AudioPlayCount = 200;
-        } else {
-            AudioData.AudioPlayCount = 8;
-        }
-    } //�����������10����������
-    // WT588F_AudioPlay();
-}
+// void WT588F_Play_Index(uint8_t Index) {
+// //    PRINT("\n .. WT588F_Play_Index .. \n");
+//     page_main_dormancy_awake();
+//     if (AudioData.AudioIndex!=Index || (AudioData.AudioIndex!=3 && AudioData.AudioIndex!=4) ) {
+//         AudioData.AudioVolume = 0xEF; //�������
+//         AudioData.AudioIndex = Index;
+// #if (VoiceType == Multilingual) //��������
+//         if ((Index > 5) && (Index < 16))
+// #elif   (VoiceType == Korean)   //����
+//                 if((Index >2)&&(Index <13))
+// #elif   (VoiceType == Chinese)  //����
+//                 if((Index >4)&&(Index <15))
+// #endif
+//                 {
+//             AudioData.AudioPlayCount = 200;
+//         } else {
+//             AudioData.AudioPlayCount = 8;
+//         }
+//     } //�����������10����������
+//     // WT588F_AudioPlay();
+// }
 /*********************************************************************************************/
 // ��������  : WT588F_AutoPlay_Audio
 // ��������  : ��������

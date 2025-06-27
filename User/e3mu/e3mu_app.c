@@ -39,22 +39,23 @@ static void e3mu_set_default(void) {
   flash.rf_addr = 0;
   flash.rf_addr_h2 = 0;
   flash.rf_protocal = 1;
-  // flash.language = ENGLISH;
+  flash.language = 0;
   flash.fuel_type = 1;
   flash.temp_set = 20;
   flash.temp_type = TEMP_TYPE_AUTO;
   flash.password = 1688;
   flash.power = 90;
-  flash.oil_l = 16;
-  flash.oil_h = 56;
-  flash.fanspd_l = 1680;
-  flash.fanspd_h = 4300;
+  flash.oil_l = 15;
+  flash.oil_h = 55;
+  flash.fanspd_l = 1550;
+  flash.fanspd_h = 4500;
   flash.vol = 24;
   flash.auto_control = 0;
   flash.temp_l = 8;
   flash.temp_h = 35;
   flash.oil_capacity = 5;
   flash.oil_flow = 1;
+  flash.sound_switch = 1;
   flash.para_version = PARA_VERSION;
   e3mu_save();
 }
@@ -79,6 +80,7 @@ static void e3mu_get_all(void) {
   flash.temp_h = e3mu_get(EE_TEMP_H);
   flash.oil_capacity = e3mu_get(EE_OIL_CAPACITY);
   flash.oil_flow = e3mu_get(EE_OIL_FLOW);
+  flash.sound_switch = e3mu_get(EE_SOUND_SWITCH);
   flash.para_version = e3mu_get(EE_PARA_VERSION);
 }
 
@@ -104,6 +106,7 @@ static void e3mu_save(void) {
   e3mu_set(EE_FANSPD_H, flash.fanspd_h);
   e3mu_set(EE_OIL_CAPACITY, flash.oil_capacity);
   e3mu_set(EE_OIL_FLOW, flash.oil_flow);
+  e3mu_set(EE_SOUND_SWITCH, flash.sound_switch);
   e3mu_set(EE_PARA_VERSION, PARA_VERSION); // 必须在最后
 }
 
