@@ -337,9 +337,9 @@ void PAGE_MAIN_input(evt_t evt) {
   page_main_dormancy_awake();
   // PRINT("PEVT:%d,BTN_ID:%d,BTN_CNT:%d\n", pevt, btn_id, repeat);
   switch (btn_id) {
-    case BTN_POWERON:
-      if (pevt == LONG_PRESS_START) mb_power_change();
-      break;
+    // case BTN_POWERON:
+    //   if (pevt == LONG_PRESS_START) mb_power_change();
+    //   break;
     case BTN_UP:
     case BTN_DOWN:
       switch (pevt) {
@@ -445,7 +445,7 @@ struct {
   u8 is_on;
 } OILPUMP_st;
 
-void PAGE_OILPUMP_init(evt_t evt) {OILPUMP_st.is_on = 0;}
+void PAGE_OILPUMP_init(evt_t evt) { OILPUMP_st.is_on = 0; }
 void PAGE_OILPUMP_update(evt_t evt) {
   tm1650_ram_clear();
   W_H_disp();
@@ -490,9 +490,9 @@ void PAGE_OILPUMP_input(evt_t evt) {
           break;
       }
       break;
-    // case BTN_POWERON:
-    //   page_jump_to(PAGE_MAIN);
-    //   break;
+      // case BTN_POWERON:
+      //   page_jump_to(PAGE_MAIN);
+      //   break;
   }
 }
 
@@ -1050,6 +1050,9 @@ void PAGE_ERROR_input(evt_t evt) {
               sound_mute_change();
               break;
           }
+          break;
+        case LONG_PRESS_START:
+          mb_power_change();
           break;
           // case LONG_PRESS_START:
           //   page_jump_to(PAGE_TIMING);
