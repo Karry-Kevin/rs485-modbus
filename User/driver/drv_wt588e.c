@@ -156,13 +156,13 @@ uint8_t wt588e_spi_swap_mode0(dev_wt588e_t * wt588e_t,uint8_t data,uint16_t us_d
         else
         {   PIN_LOW(MOSI_PORT,MOSI_PIN);   }     //MOSI low
 
-        wt588e_t->delay_us(us_delay);
+        wt588e_t->delay_us(us_delay * 2);
         // set_mode_read();
 
         PIN_HIGH(SCLK_PORT,SCLK_PIN);       //SCKL high
         if(PIN_READ(MISO_PORT,MISO_PIN))    //read MISO
             receive_byte |= (0x80>>i);
-        wt588e_t->delay_us(us_delay);
+        wt588e_t->delay_us(us_delay * 2);
         // set_mode_write();
         PIN_LOW(SCLK_PORT,SCLK_PIN);       //SCKL low
         // wt588e_t->delay_us(us_delay);

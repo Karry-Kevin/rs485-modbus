@@ -756,16 +756,14 @@ static void Peripheral_LinkTerminated(gapRoleEvent_t *pEvent) {
   tmos_stop_task(peripheralConnList[connItem].taskID, SBP_READ_RSSI_EVT);
 
   u8 idle_conn_cnt = 0;
-  for(connItem = 0; connItem < PERIPHERAL_MAX_CONNECTION; connItem++)
-  {
-      PRINT("connItem check: %#x\n", connItem);
-      PRINT("connHandle : %#x\n", peripheralConnList[connItem].connHandle);
-      if(peripheralConnList[connItem].connHandle == GAP_CONNHANDLE_INIT)
-      {
-          idle_conn_cnt++;
-      }
+  for (connItem = 0; connItem < PERIPHERAL_MAX_CONNECTION; connItem++) {
+    PRINT("connItem check: %#x\n", connItem);
+    PRINT("connHandle : %#x\n", peripheralConnList[connItem].connHandle);
+    if (peripheralConnList[connItem].connHandle == GAP_CONNHANDLE_INIT) {
+      idle_conn_cnt++;
+    }
   }
-  if(idle_conn_cnt == PERIPHERAL_MAX_CONNECTION) ble_conn_flag = 0;
+  if (idle_conn_cnt == PERIPHERAL_MAX_CONNECTION) ble_conn_flag = 0;
 
   // Restart advertising
   {
@@ -1046,7 +1044,7 @@ void SwitchImageFlag(uint8_t new_flag) {
  * @return  none
  */
 void DisableAllIRQ(void) { SYS_DisableAllIrq(NULL); }
-
+u8 flag_ota_voice_data = 0;
 /*********************************************************************
  * @fn      Rec_OTA_IAP_DataDeal
  *
@@ -1069,12 +1067,38 @@ void Rec_OTA_IAP_DataDeal(void) {
       OpAdd += IMAGE_A_SIZE;
 
       // PRINT("IAP_PROM: %08x len:%d \r\n", (int)OpAdd, (int)OpParaDataLen);
+      if (get_ota_type() == OTA_VOICE) {
+        tmos_memcpy(&block_buf[block_buf_len], iap_rec_data.program.buf,
+                    OpParaDataLen);
+        block_buf_len += OpParaDataLen;
+        if (block_buf_len >= WT588E_DATA_UNIT) {
+          if (flag_ota_voice_data) {
+            flag_ota_voice_data = 0x00;
+            wt588e.change_all_data_start(&wt588e);
+            wt588e.delay_ms(30);
+          }
+          wt588e.delay_ms(16);
+          if (wt588e.change_pack_start(
+                  &wt588e))  // 语音数据更换一个包的开始命令
+          {
+            wt588e.delay_ms(1);
+            wt588e.change_pack_send(&wt588e, block_buf, WT588E_DATA_UNIT);
+          }
+          tmos_memcpy(block_buf, &block_buf[WT588E_DATA_UNIT],
+                      block_buf_len - WT588E_DATA_UNIT);
+          block_buf_len -= WT588E_DATA_UNIT;
+          prom_addr += WT588E_DATA_UNIT;
+        }
 
-      /* 当前是ImageA，直接编程 */
-      status = FLASH_ROM_WRITE(OpAdd, iap_rec_data.program.buf,
-                               (uint16_t)OpParaDataLen);
-      if (status) PRINT("IAP_PROM err \r\n");
-      OTA_IAP_SendCMDDealSta(status);
+        OTA_IAP_SendCMDDealSta(SUCCESS);
+      } else {
+        /* 当前是ImageA，直接编程 */
+        status = FLASH_ROM_WRITE(OpAdd, iap_rec_data.program.buf,
+                                 (uint16_t)OpParaDataLen);
+        if (status) PRINT("IAP_PROM err \r\n");
+        OTA_IAP_SendCMDDealSta(status);
+      }
+
       break;
     }
     /* 擦除 -- 蓝牙擦除由主机控制 */
@@ -1093,11 +1117,17 @@ void Rec_OTA_IAP_DataDeal(void) {
       /* 检验就放在擦除里清0 */
       VerifyStatus = 0;
 
-      // PRINT("IAP_ERASE start:%08x num:%d\r\n", (int)OpAdd, (int)EraseBlockNum);
+      tmos_memset(block_buf, 0, sizeof(block_buf));
+      block_buf_len = 0;
 
-      if (EraseAdd < IMAGE_B_START_ADD ||
-          (EraseAdd + (EraseBlockNum - 1) * FLASH_BLOCK_SIZE) >
-              IMAGE_IAP_START_ADD) {
+      // PRINT("IAP_ERASE start:%08x num:%d\r\n", (int)OpAdd,
+      // (int)EraseBlockNum);
+      if (get_ota_type() == OTA_VOICE) {
+        flag_ota_voice_data = 0x01;
+        OTA_IAP_SendCMDDealSta(SUCCESS);
+      } else if (EraseAdd < IMAGE_B_START_ADD ||
+                 (EraseAdd + (EraseBlockNum - 1) * FLASH_BLOCK_SIZE) >
+                     IMAGE_IAP_START_ADD) {
         OTA_IAP_SendCMDDealSta(0xFF);
       } else {
         /* 启动擦除 */
@@ -1119,13 +1149,27 @@ void Rec_OTA_IAP_DataDeal(void) {
       OpAdd += IMAGE_A_SIZE;
       // PRINT("IAP_VERIFY: %08x len:%d \r\n", (int)OpAdd, (int)OpParaDataLen);
 
-      /* 当前是ImageA，直接读取ImageB校验 */
-      status = FLASH_ROM_VERIFY(OpAdd, iap_rec_data.verify.buf, OpParaDataLen);
-      if (status) {
-        PRINT("IAP_VERIFY err \r\n");
+      if (block_buf_len > 0) {
+        if (get_ota_type() == OTA_VOICE) {
+          wt588e.change_pack_send(&wt588e, block_buf, WT588E_DATA_UNIT);
+          wt588e.change_data_end(&wt588e);
+        }
+        block_buf_len = 0;
+        prom_addr = 0;
       }
-      VerifyStatus |= status;
-      OTA_IAP_SendCMDDealSta(VerifyStatus);
+
+      /* 当前是ImageA，直接读取ImageB校验 */
+      if (get_ota_type() == OTA_CODE) {
+        status =
+            FLASH_ROM_VERIFY(OpAdd, iap_rec_data.verify.buf, OpParaDataLen);
+        if (status) {
+          PRINT("IAP_VERIFY err \r\n");
+        }
+        VerifyStatus |= status;
+        OTA_IAP_SendCMDDealSta(VerifyStatus);
+      } else {
+        OTA_IAP_SendCMDDealSta(SUCCESS);
+      }
       break;
     }
     /* 编程结束 */
@@ -1136,8 +1180,10 @@ void Rec_OTA_IAP_DataDeal(void) {
       /* 关闭当前所有使用中断，或者方便一点直接全部关闭 */
       DisableAllIRQ();
 
-      /* 修改DataFlash，切换至ImageIAP */
-      SwitchImageFlag(IMAGE_IAP_FLAG);
+      if (get_ota_type() == OTA_CODE) {
+        /* 修改DataFlash，切换至ImageIAP */
+        SwitchImageFlag(IMAGE_IAP_FLAG);
+      }
 
       /* 等待打印完成 ，复位*/
       mDelaymS(10);
@@ -1166,7 +1212,17 @@ void Rec_OTA_IAP_DataDeal(void) {
       send_buf[7] = CHIP_ID & 0xFF;
       send_buf[8] = (CHIP_ID >> 8) & 0xFF;
       /* 有需要再增加 */
-
+      // if (iap_rec_data.info.buf[0] == 2) {
+      //   set_ota_type(2);
+      //   PRINT("set img update");
+      // } else
+      if (iap_rec_data.info.buf[0] == 3) {
+        set_ota_type(3);
+        // PRINT("set voice update");
+      } else {
+        set_ota_type(1);
+        // PRINT("set code update");
+      }
       /* 发送信息 */
       OTA_IAP_SendData(send_buf, 20);
 

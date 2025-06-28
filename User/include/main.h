@@ -35,5 +35,6 @@
 #include "ec11_drv.h"
 #include "drv_adc.h"
 #include "drv_wt588e.h"
+#include "ota_img.h"
 
 #endif /* USER_INCLUDE_MAIN_H_ */
