@@ -102,8 +102,6 @@ static void e3mu_save(void) {
   e3mu_set(EE_AUTO_CONTROL, flash.auto_control);
   e3mu_set(EE_TEMP_L, flash.temp_l);
   e3mu_set(EE_TEMP_H, flash.temp_h);
-  e3mu_set(EE_FANSPD_L, flash.fanspd_l);
-  e3mu_set(EE_FANSPD_H, flash.fanspd_h);
   e3mu_set(EE_OIL_CAPACITY, flash.oil_capacity);
   e3mu_set(EE_OIL_FLOW, flash.oil_flow);
   e3mu_set(EE_SOUND_SWITCH, flash.sound_switch);
