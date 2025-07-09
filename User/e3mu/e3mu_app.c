@@ -108,12 +108,14 @@ static void e3mu_save(void) {
   e3mu_set(EE_PARA_VERSION, PARA_VERSION); // 必须在最后
 }
 
-void flash_save(void) { flash_save_flag = 1; }
+void flash_save(void) { flash_save_flag = 30; }
 
 void flash_proc(void) {
-  if (flash_save_flag == 1) {
-    flash_save_flag = 0;
-    e3mu_save();
+  if (flash_save_flag > 0) {
+    flash_save_flag--;
+    if (flash_save_flag == 0) {
+      e3mu_save();
+    }
   }
 }
 
