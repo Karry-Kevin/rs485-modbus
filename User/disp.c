@@ -101,7 +101,7 @@ void disp_mq_handle(void) {
   evt_t evt;
   disp_mq_recv(&evt);
   if (evt.type == EVT_NULL) return;
-  // if (evt.page != disp.page_now) return;
+  if (evt.page != disp.page_now && evt.type != G_EXIT) return;
   switch (evt.type) {
     case G_INIT:
       disp_page[evt.page].init(evt);
