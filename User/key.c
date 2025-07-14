@@ -71,7 +71,7 @@ void button_app_ticks(void) {
 }
 
 void button_handle(void) {
-  static PressEvent last_pevt;
+  static PressEvent last_pevt = NONE_PRESS;
   PressEvent pevt;
   pevt = get_button_event(&btn[0]);
   if (pevt == NONE_PRESS || last_pevt == pevt) return;
