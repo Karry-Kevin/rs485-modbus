@@ -54,6 +54,14 @@ void tm1629b_ram_clear(void) {
   // flag_ram_clear = 1;
 }
 
+void tm1629b_clear_point_beween_num(void)
+{
+  CLR(0,BIT5);  //colon
+  CLR(2,BIT5);  //colon
+  CLR(2,BIT6);  //top point
+  CLR(4,BIT5);  //top point
+}
+
 #if 0
 void tm1629b_update(void) {
   // if (SYNC(flag_ram_clear)) {
@@ -132,6 +140,8 @@ u8 num_table[] = {
     /*20*/ 0b01011110U, /*U*/
     /*21*/ 0b10101110U, /*E*/
     /*22*/ 0b00111110U, /*b*/
+    /*23*/ 0b11110110U, /*A*/ 
+
 };
 
 typedef struct {
@@ -206,8 +216,6 @@ void W_OC_disp(void) {
 }
 void W_H_disp(void) { w_num_set(0, 15); }
 void W_on_disp(void) {
-  w_num_clr(0);
-  w_num_clr(1);
   w_num_set(2, 18);
   w_num_set(3, 17);
 }
@@ -256,6 +264,28 @@ void W_DEFAULT_BG_disp(void) {
   W_ONLY_FAN_MODE_disp();
   W_VOICE_disp();
   W_BLE_disp();
+  W_AUTO_SS_disp();
+}
+
+void W_AUTO_SS_disp(void)
+{
+  if(is_auto_control_ex() && mbfr.run_status_get == TASK_IdleMode)
+  {
+    SET(1, BIT2);
+  }
+  else
+  {
+    CLR(1, BIT2);
+  }
+
+  if(is_auto_control_ex() && mbfr.run_status_get > TASK_IdleMode)
+  {
+    SET(1, BIT4);
+  }
+  else
+  {
+    CLR(1, BIT4);
+  }
 }
 
 void W_VOICE_disp(void)
@@ -278,38 +308,39 @@ void W_BLE_disp(void)
     CYCLE_0(i, 40);
     BETWEEN(i, 1, 20)
     {
-      SET(0,BIT4);
+      SET(2,BIT4);
     }
 
     BETWEEN(i, 20, 40)
     {
-      CLR(0,BIT4);
+      CLR(2,BIT4);
     }
   }
   else
   {
     if(flash.rf_addr == 0x00 && flash.rf_addr_h2 == 0x00)  // no rf addr
     {
-      CLR(0,BIT4);
+      CLR(2,BIT4);
     }
     else
     {
-      SET(0, BIT4);
+      SET(2, BIT4);
     }
   }
 }
 
 void W_MODE_disp(void)
 {
-  if(flash.temp_type == MODE_Auto_Temper)
-  {
-    SET(0, BIT8);
-    CLR(0, BIT6);
-  }
-  else
+  if(flash.temp_type == TEMP_TYPE_AUTO)
   {
     CLR(0, BIT8);
     SET(0, BIT6);
+  }
+  else
+  {
+    SET(0, BIT8);
+    CLR(0, BIT6);
+
   }
 }
 
@@ -406,7 +437,9 @@ void W_CLOCK_disp(void) {
  }
 
 void W_COLON_disp(void) { 
-  // SET(7, BIT1);
+  SET(0, BIT5);
+  SET(2, BIT5);
+
 }
 
 void W_HZ_disp(void) {

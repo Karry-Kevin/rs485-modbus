@@ -115,7 +115,7 @@ typedef enum
 }Disp_SFR_Addr_t;
 
 
-#define TM1629B_LIGHT Brightness_level_2
+#define TM1629B_LIGHT Brightness_level_8
 
 void tm1629b_delay_us(uint16_t nus) {
   // do {
@@ -224,7 +224,7 @@ void tm1629b_write_reg(u8 addr, u8 data) {
 }
 
 void tm1629b_clear(void) {
-  for (u8 i = 0; i < LCD_MAX_RAM; i++) tm1629b_write_reg(i, 0x00);  // 清除LCD
+  for (u8 i = 0; i < LCD_MAX_RAM; i++) tm1629b_write_reg(i, 0xFF);  // 清除LCD
 }
 
 void  tm1629b_init(void) {
@@ -268,6 +268,7 @@ void  tm1629b_init(void) {
   tm1629b_send_u8(Write_Data_Addr_Fix);
   CS_H;
   tm1629b_delay_us(2);
+
   CS_L;
   tm1629b_clear();
   CS_H;

@@ -365,16 +365,18 @@ void PAGE_MAIN_update(evt_t evt) {
   W_DEFAULT_BG_disp();
   if (MAIN_st.on_off_freeze != 0) {
     __BLINKON {
+      w_num_clr(0);
       w_num_clr(1);
       w_num_clr(2);
       w_num_clr(3);
-      tm1629b_ram_clear();
+      // tm1629b_ram_clear();
     }
     __BLINKOFF {
+      w_num_clr(0);
       w_num_clr(1);
       w_num_clr(2);
       w_num_clr(3);
-      tm1629b_ram_clear();
+      // tm1629b_ram_clear();
       if (MAIN_st.on_off_target)
         W_on_disp();
       else
@@ -455,11 +457,11 @@ void PAGE_MAIN_input(evt_t evt) {
               sound_mute_change();
               break;
             }
-          }
           break;
         case LONG_PRESS_START:
           page_jump_to(PAGE_TIMING);
           break;
+      }
       break;
   }
 }
@@ -1066,11 +1068,12 @@ void PAGE_ERROR_init(evt_t evt) {}
 void PAGE_ERROR_update(evt_t evt) {
   u8 error = get_error();
   if (error > 0) {
-    tm1629b_ram_clear();
+    // tm1629b_ram_clear();
     w_num_set(0, 21);
-    w_num_set(1, error / 10);
-    w_num_set(2, error % 10);
-    __BLINKON { w_num_clr(0); }
+    w_num_set(1, 12);
+    w_num_set(2, error / 10);
+    w_num_set(3, error % 10);
+    __BLINKON { w_num_clr(1); }
     w_num_disp();
     // W_DEFAULT_BG_disp();
     APPROACH_ZERO(ERROR_st.err_sound_play_gap);

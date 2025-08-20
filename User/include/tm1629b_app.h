@@ -3,7 +3,7 @@
 
 void tm1629b_update(void);
 void tm1629b_ram_clear(void);
-
+void tm1629b_clear_point_beween_num(void);
 void W_DEFAULT_BG_disp(void);
 
 void W_FAN_disp(void);
