@@ -442,6 +442,9 @@ void PAGE_MAIN_input(evt_t evt) {
               break;
           }
           break;
+        case LONG_PRESS_START:
+          page_jump_to(PAGE_TIMING);
+          break;
       }
       break;
       case BTN_POWERON:
