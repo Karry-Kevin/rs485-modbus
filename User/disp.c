@@ -120,6 +120,37 @@ void disp_mq_handle(void) {
   }
 }
 
+void disp_mq_test_handle(void) {
+  BLINK_TICK;
+  // disp_mq_send((evt_t){G_UPDATE});  // !?
+
+  static uint8_t data = 0x01;
+  evt_t evt;
+  disp_mq_recv(&evt);
+  if (evt.type == EVT_NULL) return;
+  if (evt.page != disp.page_now && evt.type != G_EXIT) return;
+  switch (evt.type) {
+
+    case I_BTN_INPUT:
+    {
+      u8 btn_id = evt.pl1;
+      PressEvent pevt = evt.pl2;
+      u8 repeat = evt.pl3;
+
+      PRINT("PEVT:%d,BTN_ID:%d,BTN_CNT:%d\n", pevt, btn_id, repeat);
+      switch (btn_id) {
+        case BTN_UP:
+          data <<= 1;
+          tm1629b_write_reg(0x00,data);
+          break;
+      }
+    }
+    break;
+    default:
+      break;
+  }
+}
+
 void disp_init(void) {
   disp_mq_init();
   page_jump_to(PAGE_MAIN);
@@ -166,7 +197,7 @@ void page_main_dormancy_awake(void) { MAIN_st.dormancy = DORMANCY_TIME; }
 void PAGE_MAIN_init(evt_t evt) {
   MAIN_st.index = MAIN_TEMP_ENV;
   page_main_dormancy_awake();
-  TM1650_write_pwm(0);
+  // TM1650_write_pwm(0);
 }
 
 void PAGE_MAIN_update(evt_t evt) {
@@ -177,12 +208,12 @@ void PAGE_MAIN_update(evt_t evt) {
 
   // if (MAIN_st.dormancy == 0 && mbfr.run_status_get == TASK_IdleMode) {
   // TM1650_write_pwm(62);  // TODO dormancy
-  // tm1650_ram_clear();
+  // tm1629b_ram_clear();
   // return;
   // } else
   // TM1650_write_pwm(0);
 
-  tm1650_ram_clear();
+  tm1629b_ram_clear();
   switch (MAIN_st.index) {
     case MAIN_TEMP_ENV:
       // MAIN_st.src = get_temp_env();
@@ -195,7 +226,7 @@ void PAGE_MAIN_update(evt_t evt) {
       }
       w_num_set(1, MAIN_st.src / 10);
       w_num_set(2, MAIN_st.src % 10);
-      // W_oC_disp();
+      W_oC_disp();
       break;
     case MAIN_TEMP_SHELL:
       // W_TEMP_SHELL_disp();
@@ -214,31 +245,34 @@ void PAGE_MAIN_update(evt_t evt) {
         w_num_set(1, MAIN_st.src / 10 % 10);
         w_num_set(2, MAIN_st.src % 10);
       }
-      // W_oC_disp();
+      W_oC_disp();
       break;
     case MAIN_TEMP_SET:
       if (get_temp_type() == TEMP_TYPE_AUTO) {
         MAIN_st.src = get_temp_set();
-        w_num_set(0, MAIN_st.src / 10);
-        w_num_set(1, MAIN_st.src % 10);
+        w_num_clr(0);
+        w_num_set(1, MAIN_st.src / 10);
+        w_num_set(2, MAIN_st.src % 10);
         W_oC_disp();
       } else {
         MAIN_st.src = get_temp_lv();
         W_L_disp();
-        w_num_set(1, MAIN_st.src / 10);
-        w_num_set(2, MAIN_st.src % 10);
+        w_num_set(2, MAIN_st.src / 10);
+        w_num_set(3, MAIN_st.src % 10);
       }
       break;
     case MAIN_VOL:
       MAIN_st.src = get_vol();
       if (MAIN_st.src <= 99) {
         w_num_clr(0);
-        w_num_set(1, MAIN_st.src / 10 % 10);
-        w_num_set(2, MAIN_st.src % 10);
+        w_num_clr(1);
+        w_num_set(2, MAIN_st.src / 10 % 10);
+        w_num_set(3, MAIN_st.src % 10);
       } else {
-        w_num_set(0, MAIN_st.src / 100);
-        w_num_set(1, MAIN_st.src / 10 % 10);
-        w_num_set(2, MAIN_st.src % 10);
+        w_num_clr(0);
+        w_num_set(1, MAIN_st.src / 100);
+        w_num_set(2, MAIN_st.src / 10 % 10);
+        w_num_set(3, MAIN_st.src % 10);
       }
       W_dot_2_disp();
       // W_V_disp();
@@ -247,11 +281,36 @@ void PAGE_MAIN_update(evt_t evt) {
       W_MOUNTAIN_disp();
       MAIN_st.src = get_altitude() / 1000;
       // 21400 = 2140.0
+
+
       if (MAIN_st.src / 10 <= 9) {
         w_num_clr(0);
-        w_num_set(1, MAIN_st.src / 10 % 10);
-        w_num_set(2, MAIN_st.src % 10);
+        w_num_clr(1);
+        w_num_set(2, MAIN_st.src / 10 % 10);
+        w_num_set(3, MAIN_st.src % 10);
         W_dot_2_disp();
+      }
+      else if (MAIN_st.src / 10 <= 99) {
+        w_num_clr(0);
+        w_num_set(1, MAIN_st.src / 100 % 10);
+        w_num_set(2, MAIN_st.src / 10 % 10);
+        w_num_set(3, MAIN_st.src % 10);
+        W_dot_2_disp();
+      }
+      else if (MAIN_st.src / 10 <= 999) {
+        w_num_set(0, MAIN_st.src / 1000 % 10);
+        w_num_set(1, MAIN_st.src / 100 % 10);
+        w_num_set(2, MAIN_st.src / 10 % 10);
+        w_num_set(3, MAIN_st.src % 10);
+        W_dot_2_disp();
+      }
+      else if (MAIN_st.src / 10 <= 9999) {
+        w_num_set(0, MAIN_st.src / 10000 % 10);
+        w_num_set(1, MAIN_st.src / 1000 % 10);
+        w_num_set(2, MAIN_st.src / 100 % 10);
+        w_num_set(3, MAIN_st.src / 10 % 10);
+        W_dot_2_clear();
+        // W_dot_2_disp();
       }
       // else if (MAIN_st.src / 10 <= 99) {
       //   w_num_clr(0);
@@ -300,16 +359,16 @@ void PAGE_MAIN_update(evt_t evt) {
   W_DEFAULT_BG_disp();
   if (MAIN_st.on_off_freeze != 0) {
     __BLINKON {
-      w_num_clr(0);
       w_num_clr(1);
       w_num_clr(2);
-      tm1650_ram_clear();
+      w_num_clr(3);
+      tm1629b_ram_clear();
     }
     __BLINKOFF {
-      w_num_clr(0);
       w_num_clr(1);
       w_num_clr(2);
-      tm1650_ram_clear();
+      w_num_clr(3);
+      tm1629b_ram_clear();
       if (MAIN_st.on_off_target)
         W_on_disp();
       else
@@ -325,8 +384,8 @@ void PAGE_MAIN_update(evt_t evt) {
 }
 
 void PAGE_MAIN_exit(evt_t evt) {
-  TM1650_write_pwm(0);
-  tm1650_ram_clear();
+  // TM1650_write_pwm(0);
+  tm1629b_ram_clear();
 }
 
 void PAGE_MAIN_input(evt_t evt) {
@@ -349,7 +408,9 @@ void PAGE_MAIN_input(evt_t evt) {
           temp_set_change(btn_id == BTN_UP ? 1 : -1);
           break;
         case LONG_PRESS_START:
-          page_jump_to(btn_id == BTN_UP ? PAGE_REMOTE : PAGE_OILPUMP);
+          // page_jump_to(btn_id == BTN_UP ? PAGE_REMOTE : PAGE_OILPUMP);
+          page_jump_to(btn_id == BTN_UP ? PAGE_MAIN : PAGE_OILPUMP);
+
           break;
       }
       break;
@@ -381,11 +442,15 @@ void PAGE_MAIN_input(evt_t evt) {
               break;
           }
           break;
-        case LONG_PRESS_START:
-          mb_power_change();
-          break;
       }
       break;
+      case BTN_POWERON:
+        switch (pevt) {
+          case LONG_PRESS_START:
+            mb_power_change();
+            break;
+        }
+        break;
   }
 }
 
@@ -396,7 +461,7 @@ struct {
 void PAGE_REMOTE_init(evt_t evt) {}
 void PAGE_REMOTE_update(evt_t evt) {
   APPROACH_ZERO(REMOTE_st.freeze);
-  tm1650_ram_clear();
+  tm1629b_ram_clear();
   W_HF_disp();
   if (is_rf_paring()) {
     __BLINKON { W_RF_disp(); }
@@ -447,7 +512,7 @@ struct {
 
 void PAGE_OILPUMP_init(evt_t evt) { OILPUMP_st.is_on = 0; }
 void PAGE_OILPUMP_update(evt_t evt) {
-  tm1650_ram_clear();
+  tm1629b_ram_clear();
   W_H_disp();
   w_num_set(1, 10);
   // mb_oilpump_set(OILPUMP_st.is_on);
@@ -519,7 +584,7 @@ void PAGE_TIMING_init(evt_t evt) {
 }
 void PAGE_TIMING_update(evt_t evt) {
   APPROACH_ZERO(TIMING_st.freeze);
-  tm1650_ram_clear();
+  tm1629b_ram_clear();
   switch (TIMING_st.index) {
     case TIMING_ON:
       w_num_set(0, 1);
@@ -682,7 +747,7 @@ void PAGE_SETTING_init(evt_t evt) {
 }
 void PAGE_SETTING_update(evt_t evt) {
   APPROACH_ZERO(SETTING_st.freeze);
-  tm1650_ram_clear();
+  tm1629b_ram_clear();
   switch (SETTING_st.index) {
     case SETTING_PASS_INPUT:
       for (int i = 0; i < 4; i++) {
@@ -939,9 +1004,11 @@ void PAGE_SETTING_input(evt_t evt) {
   }
 }
 
-void PAGE_BLE_PAIR_init(evt_t evt) { TM1650_write_pwm(0); }
+void PAGE_BLE_PAIR_init(evt_t evt) { 
+  // TM1650_write_pwm(0);
+   }
 void PAGE_BLE_PAIR_update(evt_t evt) {
-  tm1650_ram_clear();
+  tm1629b_ram_clear();
   w_num_set(0, 22);
   w_num_set(1, 14);
   w_num_set(2, 21);
@@ -985,7 +1052,7 @@ void PAGE_ERROR_init(evt_t evt) {}
 void PAGE_ERROR_update(evt_t evt) {
   u8 error = get_error();
   if (error > 0) {
-    tm1650_ram_clear();
+    tm1629b_ram_clear();
     w_num_set(0, 21);
     w_num_set(1, error / 10);
     w_num_set(2, error % 10);

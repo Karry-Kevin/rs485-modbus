@@ -9,10 +9,15 @@ Description=========Website: https://www.wch.cn/products/CH592.html?\nROM(byte):
 Mcu Type=CH59x
 Address=0x00000000
 Target Path=obj\ble_template.hex
+Exe Path=
+Exe Arguments=
 CLKSpeed=1
-DebugInterfaceMode=-1
+DebugInterfaceMode=0
 Erase All=true
 Program=true
 Verify=true
 Reset=true
 SDIPrintf=false
+Disable Power Output=false
+Clear CodeFlash=false
+Disable Code-Protect=false

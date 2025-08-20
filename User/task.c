@@ -18,8 +18,48 @@ tmosEvents task_10ms(tmosTaskID task_id, tmosEvents events) {
     // rf_handle();
     HP20X_DataProcess();
     disp_mq_handle();
-    tm1650_update();
-    adc_ticks();
+    // disp_mq_test_handle();
+    // tm1650_update();
+
+
+  // typedef struct {
+  //   union {
+  //     u8 data[1];
+  //     struct {
+  //       u8 none_1 : 2;
+  //       u8 k1 : 1;
+  //       u8 k2 : 1;
+  //       u8 none_2 : 2;
+  //       u8 k3 : 1;
+  //       u8 k4 : 1;
+  //     };
+  //   };
+  // } data_t;
+  //   data_t data;
+  //   tm1629b_read_key(&data.data);
+    // w_num_set(0,((data>>4)&0x0F%100)/10);
+    // w_num_set(1,((data>>4)&0x0F%10)/1);
+
+    // w_num_set(2,((data)&0x0F%100)/10);
+    // w_num_set(3,((data)&0x0F%10)/1);
+
+    // w_num_set(0,(data%10000)/1000);
+    // w_num_set(1,(data%1000)/100);
+
+    // w_num_set(2,(data%100)/10);
+    // w_num_set(3,(data%10)/1);
+
+    // w_num_set(0,data.k1); //上调
+    // w_num_set(1,data.k2); //电源
+    // w_num_set(2,data.k3); //设置
+    // w_num_set(3,data.k4); //下调
+
+
+    w_num_disp();
+
+    tm1629b_update();
+
+    // adc_ticks();
     wt588e.ticks(&wt588e);
     mb_turn_in_handle();
     tmos_start_task(task_10ms_id, USER_EVT_1, MS1_TO_SYSTEM_TIME(10));
@@ -29,6 +69,8 @@ tmosEvents task_10ms(tmosTaskID task_id, tmosEvents events) {
 
 tmosEvents task_20ms(tmosTaskID task_id, tmosEvents events) {
   if (events & USER_EVT_1) {
+    button_app_ticks();
+    button_handle();
     disp_mq_send((evt_t){G_UPDATE});  // !?
     tmos_start_task(task_20ms_id, USER_EVT_1, MS1_TO_SYSTEM_TIME(20));
     return events ^ USER_EVT_1;
@@ -61,15 +103,17 @@ tmosEvents task_50ms(tmosTaskID task_id, tmosEvents events) {
 
 tmosEvents task_100ms(tmosTaskID task_id, tmosEvents events) {
   if (events & USER_EVT_1) {
-    button_app_ticks();
-    button_handle();
+
     // disp_loop();
+
     flash_proc();
     wt588e_handle(&wt588e);
     // timing_handle();
     // WT588F_AudioPlay();
     _mb_handle();
-    adc_handle();
+    // adc_handle();
+
+
     ble_pair_without_password_fsm();
     ble_rc_tick();
     tmos_start_task(task_100ms_id, USER_EVT_1, MS1_TO_SYSTEM_TIME(100));
@@ -79,14 +123,19 @@ tmosEvents task_100ms(tmosTaskID task_id, tmosEvents events) {
 
 void app_init(void) {
   ble_init();
-  adc_init();
-  TM1650_init();
+  DelayMs(100);
+  // adc_init();
+  // TM1650_init();
+
   e3mu_init();
   key_init();
   uart_init();
+  tm1629b_init();
+
+
   disp_init();
-  // rf_init();
-  // timing_init();
+  rf_init();
+  timing_init();
   HP20X_Initial();
   EC11_Init();
   Tim0_Init();
@@ -102,4 +151,5 @@ void app_init(void) {
   tmos_start_task(task_50ms_id, USER_EVT_1, MS1_TO_SYSTEM_TIME(50));
   task_100ms_id = TMOS_ProcessEventRegister(task_100ms);
   tmos_start_task(task_100ms_id, USER_EVT_1, MS1_TO_SYSTEM_TIME(100));
+  
 }

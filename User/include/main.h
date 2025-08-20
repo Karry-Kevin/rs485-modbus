@@ -6,8 +6,10 @@
 #include "Component.h"
 #include "CH59x_common.h"
 #include "ble.h"
-#include "tm1721_drv.h"
-#include "tm1721_app.h"
+#include "tm1629b_drv.h"
+#include "tm1629b_app.h"
+// #include "tm1721_drv.h"
+// #include "tm1721_app.h"
 #include "disp.h"
 #include "util.h"
 #include "task.h"
@@ -29,12 +31,16 @@
 #include "eeprom_emulation_port.h"
 #include "Timer_2_Interrupt.h"
 #include "api.h"
-#include "tm1650_cfg.h"
-#include "tm1650_drv.h"
-#include "tm1721_app.h"
+// #include "tm1650_cfg.h"
+// #include "tm1650_drv.h"
+// #include "tm1721_app.h"
+
+
 #include "ec11_drv.h"
 #include "drv_adc.h"
 #include "drv_wt588e.h"
 #include "ota_img.h"
+
+#include "drv_wt588e.h"
 
 #endif /* USER_INCLUDE_MAIN_H_ */

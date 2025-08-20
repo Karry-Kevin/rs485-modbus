@@ -9,6 +9,7 @@ void W_DEFAULT_BG_disp(void);
 void W_FAN_disp(void);
 void W_FAN_rotate_disp(void);
 void W_NUM_disp(void);
+void w_num_disp(void);
 void w_num_set(u8 i, u8 n);
 void w_num_clr(u8 i);
 void W_HF_disp(void);

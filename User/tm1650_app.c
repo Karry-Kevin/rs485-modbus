@@ -1,5 +1,5 @@
 #include "main.h"
-
+#if 0
 typedef struct {
   u8 b1 : 1;
   u8 b2 : 1;
@@ -284,3 +284,4 @@ void W_V_disp(void) { SET(3, BIT4); }
 
 void W_OILPUMP_disp(void) { SET(2, BIT5); }
 void W_OPTION_disp(void) { SET(8, BIT6); }
+#endif

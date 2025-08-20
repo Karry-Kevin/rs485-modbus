@@ -57,16 +57,16 @@ dev_wt588e_t wt588e = {
 
 
 #define CS_PORT GPIOA
-#define CS_PIN GPIO_Pin_11
+#define CS_PIN GPIO_Pin_14
 
 #define SCLK_PORT GPIOA
-#define SCLK_PIN GPIO_Pin_12
+#define SCLK_PIN GPIO_Pin_13
 
 #define MOSI_PORT GPIOA
-#define MOSI_PIN GPIO_Pin_13
+#define MOSI_PIN GPIO_Pin_12
 
 #define MISO_PORT GPIOA
-#define MISO_PIN GPIO_Pin_13
+#define MISO_PIN GPIO_Pin_12
 
 static inline void set_mode_read(void) {	
     // GPIO_InitTypeDef GPIO_InitStructure =   { 0 };
