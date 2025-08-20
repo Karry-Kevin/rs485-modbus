@@ -765,11 +765,17 @@ void comp_power_auto_off(void) {
 
 #define AUTO_CONTROL_SENSETIVITY 2
 void comp_auto_control_impl(void) {  // ON
-  if (flash.temp_type == 0xCD) {
+  if (flash.temp_type == TEMP_TYPE_MAMUAL) {
     flash.auto_control = 0;
     _auto_control_ex = 0;
   }
   if(flash.auto_control == 0) _auto_control_ex = 0;
+
+  // if(flash.auto_control != 0x00 && (mbfr.run_status_get >= TASK_IdleMode && mbfr.run_status_get <= TASK_Normal_Run))
+  // {
+  //   _auto_control_ex = 0x01;
+  // }
+
   static uint8_t last_error = 0;
   if (last_error == 0 && get_error() != 0) _auto_control_ex = 0;
   last_error = get_error();

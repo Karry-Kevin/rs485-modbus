@@ -59,7 +59,7 @@ void tm1629b_clear_point_beween_num(void)
   CLR(0,BIT5);  //colon
   CLR(2,BIT5);  //colon
   CLR(2,BIT6);  //top point
-  CLR(4,BIT5);  //top point
+  CLR(4,BIT6);  //top point
 }
 
 #if 0
@@ -258,18 +258,52 @@ void W_DEFAULT_BG_disp(void) {
   // if (!is_power_off()) W_FAN_rotate_disp();
   // if (is_mb_oilpump()) W_OILPUMP_disp();
   // if (get_timing_on_en() || get_timing_off_en()) W_CLOCK_disp();
-  W_RF_disp();
+  // W_RF_disp();
   W_MODE_disp();
   // W_CLEANING_MODE_disp();
   W_ONLY_FAN_MODE_disp();
   W_VOICE_disp();
+  W_BLE_PAIR_disp();
   W_BLE_disp();
   W_AUTO_SS_disp();
+  W_ENHANSE_HEATING_MODE_disp();
+  W_START_LIGHT_disp();
+}
+
+void W_START_LIGHT_disp(void)
+{
+  if(mbfr.run_status_get >= TASK_Self_Test && mbfr.run_status_get <= TASK_Shutdown || is_auto_control_ex() 
+    ||  mbfr.run_status_get == TASK_OnlyFanRun || mbfr.run_status_get == TASK_Cleaning || mbfr.run_status_get == TASK_AUTO_SS)
+  {
+    SET(4,BIT5);
+    SET(6,BIT5);
+    SET(6,BIT6);
+  }
+  else
+  {
+    CLR(4,BIT5);
+    CLR(6,BIT5);
+    CLR(6,BIT6);
+  }
+
+}
+
+void W_ENHANSE_HEATING_MODE_disp(void)
+{
+  if(flash.hot_mode == 2)
+  {
+    SET(6,BIT4);
+  }
+  else
+  {
+    CLR(6,BIT4);
+  }
 }
 
 void W_AUTO_SS_disp(void)
 {
   if(is_auto_control_ex() && mbfr.run_status_get == TASK_IdleMode)
+  // if(mbfr.run_status_get == TASK_AUTO_SS)
   {
     SET(1, BIT2);
   }
@@ -300,7 +334,7 @@ void W_VOICE_disp(void)
   }
 }
 
-void W_BLE_disp(void)
+void W_BLE_PAIR_disp(void)
 {
   if(is_ble_rc_pair())  //
   {
@@ -308,24 +342,35 @@ void W_BLE_disp(void)
     CYCLE_0(i, 40);
     BETWEEN(i, 1, 20)
     {
-      SET(2,BIT4);
+      SET(1,BIT6);
     }
 
     BETWEEN(i, 20, 40)
     {
-      CLR(2,BIT4);
+      CLR(1,BIT6);
     }
   }
   else
   {
     if(flash.rf_addr == 0x00 && flash.rf_addr_h2 == 0x00)  // no rf addr
     {
-      CLR(2,BIT4);
+      CLR(1,BIT6);
     }
     else
     {
-      SET(2, BIT4);
+      SET(1, BIT6);
     }
+  }
+}
+void W_BLE_disp(void) //ble_pair
+{
+  if(get_ble_conn())
+  {
+    SET(2,BIT4);
+  }
+  else
+  {
+    CLR(2,BIT4);
   }
 }
 
@@ -333,14 +378,13 @@ void W_MODE_disp(void)
 {
   if(flash.temp_type == TEMP_TYPE_AUTO)
   {
-    CLR(0, BIT8);
-    SET(0, BIT6);
+    SET(0, BIT8);
+    CLR(0, BIT6);
   }
   else
   {
-    SET(0, BIT8);
-    CLR(0, BIT6);
-
+    CLR(0, BIT8);
+    SET(0, BIT6);
   }
 }
 
@@ -465,7 +509,6 @@ void test_(uint8_t i,uint8_t j)
 
 }
 void W_decorate_bar(void) {
-
 }
 void W_decorate_bar_on(void) {
   // w_num_set(2,17);
@@ -481,6 +524,10 @@ void W_decorate_bar_on(void) {
   //   SET(TM1650_DIG4, BIT8);
   //   SET(TM1650_DIG4, BIT7);
   // }
+
+
+
+
 }
 void W_decorate_bar_off(void) {
   // CLR(TM1650_DIG4, BIT8);
@@ -516,4 +563,9 @@ void W_decorate_bar_off(void) {
   // //     CLR(TM1650_DIG4, BIT8);
   // //     CLR(TM1650_DIG4, BIT7);
   // //   }
+
+
+  CLR(4,BIT5);
+  CLR(6,BIT5);
+  CLR(6,BIT6);
 }

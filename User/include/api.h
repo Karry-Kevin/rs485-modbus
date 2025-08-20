@@ -79,11 +79,22 @@ static inline void sound_mute_change(void) {
 static inline void auto_control_change(void) {
   page_jump_to_show(0,100);
   flash.auto_control = 1 - flash.auto_control;
+  if(flash.auto_control == 0x01)
+  {
+    auto_control_ex_on(0);
+    flash.temp_type = TEMP_TYPE_AUTO;
+  }
+
   flash_save();
 }
 static inline void auto_control_set(uint8_t en) {
   page_jump_to_show(0,100);
   flash.auto_control = en;
+  if(flash.auto_control == 0x01)
+  {
+    auto_control_ex_on(0);
+    flash.temp_type = TEMP_TYPE_AUTO;
+  }
   flash_save();
 }
 static inline void hot_mode_change(void) {

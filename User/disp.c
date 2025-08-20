@@ -222,8 +222,8 @@ void PAGE_MAIN_update(evt_t evt) {
   tm1629b_ram_clear();
   switch (MAIN_st.index) {
     case MAIN_TEMP_ENV:
-      // MAIN_st.src = get_temp_env();
-      MAIN_st.src = ptc_temp;
+      MAIN_st.src = get_temp_env();
+      // MAIN_st.src = ptc_temp;
       if (MAIN_st.src < 0) {
         MAIN_st.src = -MAIN_st.src;
         W_NAGA_disp();
@@ -285,7 +285,7 @@ void PAGE_MAIN_update(evt_t evt) {
       break;
     case MAIN_ALTITUDE:
       W_MOUNTAIN_disp();
-      MAIN_st.src = get_altitude() / 1000;
+      MAIN_st.src = get_altitude();
       // 21400 = 2140.0
 
 
@@ -369,14 +369,14 @@ void PAGE_MAIN_update(evt_t evt) {
       w_num_clr(1);
       w_num_clr(2);
       w_num_clr(3);
-      // tm1629b_ram_clear();
+      tm1629b_clear_point_beween_num();
     }
     __BLINKOFF {
       w_num_clr(0);
       w_num_clr(1);
       w_num_clr(2);
       w_num_clr(3);
-      // tm1629b_ram_clear();
+      tm1629b_clear_point_beween_num();
       if (MAIN_st.on_off_target)
         W_on_disp();
       else
@@ -1068,7 +1068,8 @@ void PAGE_ERROR_init(evt_t evt) {}
 void PAGE_ERROR_update(evt_t evt) {
   u8 error = get_error();
   if (error > 0) {
-    // tm1629b_ram_clear();
+    // tm1629b_clear_point_beween_num();
+    tm1629b_ram_clear();
     w_num_set(0, 21);
     w_num_set(1, 12);
     w_num_set(2, error / 10);
@@ -1081,6 +1082,7 @@ void PAGE_ERROR_update(evt_t evt) {
       ERROR_st.err_sound_play_gap = 200;
       WT588F_Play_Index(5 + get_error());
     }
+    W_DEFAULT_BG_disp();
   }
   if (!is_error()) page_jump_to(PAGE_MAIN);
 }
