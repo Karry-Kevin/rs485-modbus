@@ -243,7 +243,9 @@ u8 _is_power_off(void) {
 extern void set_main_st_on_off_freeze(u8 is_on);
 
 void run_status_set_clr(void) {
-  if (!_is_power_off() && fw.run_status_set == Old_PowerOn) {
+  if (!_is_power_off() && (fw.run_status_set == Old_PowerOn 
+    || fw.run_status_set == START_CLEANING_MODE 
+    || fw.run_status_set == Start_only_fan)) {
     fw.run_status_set = Old_Null;
     WT588F_Play_Index(2);
     set_main_st_on_off_freeze(1);

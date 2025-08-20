@@ -42,7 +42,9 @@ void ble_frame_process(const u8 *data, size_t len) {
           WT588F_Play_Index(4);
         // break;
       } else if (ftr->run_status_set == 0xA1) {  // 清理模式
+        mb_clean();
       } else if (ftr->run_status_set == 0xAB) {  // 通风模式
+        mb_only_fan();
       } else if (ftr->run_status_set == 0x50) {  // 燃油百分比复位
       } else if (ftr->run_status_set == 0x53) {  // 手动泵油
       } else if (ftr->run_status_set == 0x55) {  // 停止泵油
@@ -119,7 +121,7 @@ void ble_frame_process(const u8 *data, size_t len) {
       flash.power = frame_26->ignition_power * 5 + 65; /* 点火塞功率 */
       flash.oil_capacity = frame_26->oil_capacity;     /* 油箱容量选择 */
       flash.oil_flow = frame_26->oil_flow;             /* 油箱流量选择 */
-      // flash.auto_control = frame_26->auto_control;     /* 自动启停 */
+      flash.auto_control = frame_26->auto_control;     /* 自动启停 */
       if (flash.auto_control == 1) {
         flash.temp_type = TEMP_TYPE_AUTO;
       }
