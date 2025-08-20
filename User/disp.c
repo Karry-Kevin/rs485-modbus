@@ -407,8 +407,8 @@ void PAGE_MAIN_input(evt_t evt) {
     case BTN_POWERON:
       if (pevt == LONG_PRESS_START)
         mb_power_change();
-      else if (pevt == PRESS_REPEAT && repeat == 2)
-        mb_clean();
+      // else if (pevt == PRESS_REPEAT && repeat == 2)
+      //   mb_clean();
       else if (pevt == PRESS_REPEAT && repeat == 4)
         mb_only_fan();
       break;
