@@ -405,7 +405,7 @@ void mb_wind_send_frame_init(mb_wind_send_frame_t* f) {
   // f->len = 22;
 
   if (f->run_status_set == 0xEF) f->run_status_set = 0;
-  static u8 mbinfo_cnt = 0;
+  static u8 mbinfo_cnt = 10;
   if (mbinfo_cnt < 10) {
     mbinfo_cnt++;
   }
