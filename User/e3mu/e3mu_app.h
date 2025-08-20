@@ -24,6 +24,7 @@ typedef enum {
   EE_OIL_CAPACITY,
   EE_OIL_FLOW,
   EE_SOUND_SWITCH,
+  EE_HOT_MODE,
   EE_PARA_VERSION,
 } EE_ADDR;
 
@@ -48,6 +49,9 @@ typedef struct {
   u8 oil_capacity;
   u8 oil_flow;
   u8 sound_switch;
+  u8 hot_mode;
+  u8 temp_unit;
+
   u32 para_version;
 } Flash;
 extern Flash flash;

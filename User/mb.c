@@ -427,7 +427,7 @@ void mb_wind_send_frame_init(mb_wind_send_frame_t* f) {
   f->fanspd_l = SWAP16(flash.fanspd_l);
   f->fanspd_h = SWAP16(flash.fanspd_h);
   f->vol_work = flash.vol * 10;
-  f->hot_mode = 1;
+  f->hot_mode = flash.hot_mode;
   f->temp_type = flash.temp_type == TEMP_TYPE_AUTO ? 0x32 : 0xCD;
   f->temp_l = flash.temp_l;
   f->temp_h = flash.temp_h;

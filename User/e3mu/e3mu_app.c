@@ -56,6 +56,7 @@ static void e3mu_set_default(void) {
   flash.oil_capacity = 5;
   flash.oil_flow = 1;
   flash.sound_switch = 1;
+  flash.hot_mode = 1;
   flash.para_version = PARA_VERSION;
   e3mu_save();
 }
@@ -81,6 +82,7 @@ static void e3mu_get_all(void) {
   flash.oil_capacity = e3mu_get(EE_OIL_CAPACITY);
   flash.oil_flow = e3mu_get(EE_OIL_FLOW);
   flash.sound_switch = e3mu_get(EE_SOUND_SWITCH);
+  flash.hot_mode = e3mu_get(EE_HOT_MODE);
   flash.para_version = e3mu_get(EE_PARA_VERSION);
 }
 
@@ -105,6 +107,7 @@ static void e3mu_save(void) {
   e3mu_set(EE_OIL_CAPACITY, flash.oil_capacity);
   e3mu_set(EE_OIL_FLOW, flash.oil_flow);
   e3mu_set(EE_SOUND_SWITCH, flash.sound_switch);
+  e3mu_set(EE_HOT_MODE, flash.hot_mode);
   e3mu_set(EE_PARA_VERSION, PARA_VERSION); // 必须在最后
 }
 

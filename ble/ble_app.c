@@ -129,6 +129,9 @@ void ble_frame_process(const u8 *data, size_t len) {
         auto_control_ex_on(0);
       }
       //! hot mode
+      u8 last_hot_mode = flash.hot_mode;
+      flash.hot_mode = frame_26->hot_mode;
+      if(flash.hot_mode != last_hot_mode) hot_mode_set(flash.hot_mode);
       flash_save();
       frame_5C_t ftw;
       frame_5C_init(&ftw);
@@ -201,7 +204,7 @@ void frame_5C_init(frame_5C_t *f) {
   f->fanspd_l = SWAP16(flash.fanspd_l);
   f->fanspd_h = SWAP16(flash.fanspd_h);
   f->ignition_power = (flash.power - 65) / 5;
-  f->hot_mode = 1;
+  f->hot_mode = flash.hot_mode;;
   f->auto_control = flash.auto_control;
   f->oil_capacity = flash.oil_capacity;
   f->oil_flow = flash.oil_flow;

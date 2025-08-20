@@ -86,6 +86,16 @@ static inline void auto_control_set(uint8_t en) {
   flash.auto_control = en;
   flash_save();
 }
+static inline void hot_mode_change(void) {
+  page_jump_to_show(1,100);
+  flash.hot_mode = 3 - flash.hot_mode;
+  flash_save();
+}
+static inline void hot_mode_set(uint8_t en) {
+  page_jump_to_show(1,100);
+  flash.hot_mode = en;
+  flash_save();
+}
 
 u8 is_power_off(void);
 void mb_power_on(void);

@@ -156,36 +156,6 @@ void disp_mq_test_handle(void) {
   }
 }
 
-void disp_mq_test_handle(void) {
-  BLINK_TICK;
-  // disp_mq_send((evt_t){G_UPDATE});  // !?
-
-  static uint8_t data = 0x01;
-  evt_t evt;
-  disp_mq_recv(&evt);
-  if (evt.type == EVT_NULL) return;
-  if (evt.page != disp.page_now && evt.type != G_EXIT) return;
-  switch (evt.type) {
-
-    case I_BTN_INPUT:
-    {
-      u8 btn_id = evt.pl1;
-      PressEvent pevt = evt.pl2;
-      u8 repeat = evt.pl3;
-
-      PRINT("PEVT:%d,BTN_ID:%d,BTN_CNT:%d\n", pevt, btn_id, repeat);
-      switch (btn_id) {
-        case BTN_UP:
-          data <<= 1;
-          tm1629b_write_reg(0x00,data);
-          break;
-      }
-    }
-    break;
-    default:
-      break;
-  }
-}
 
 void disp_init(void) {
   disp_mq_init();
@@ -479,14 +449,17 @@ void PAGE_MAIN_input(evt_t evt) {
               auto_control_change();
               break;
             case 6:
+              hot_mode_change();
+              break;
+            case 7:
               sound_mute_change();
               break;
+            }
           }
           break;
         case LONG_PRESS_START:
           page_jump_to(PAGE_TIMING);
           break;
-      }
       break;
   }
 }
@@ -1170,7 +1143,7 @@ void PAGE_ERROR_input(evt_t evt) {
   }
 }
 
-typedef enum { SHOW_AC } SHOW;
+typedef enum { SHOW_AC,SHOW_HOT } SHOW;
 
 struct {
   u8 target;
@@ -1179,13 +1152,19 @@ struct {
 
 void PAGE_SHOW_init(evt_t evt) {}
 void PAGE_SHOW_update(evt_t evt) {
-  tm1721_ram_clear();
+  tm1629b_ram_clear();
   if (SHOW_st.target == SHOW_AC) {
     w_num_set(0, 23);
     w_num_set(1, 11);
     w_num_set(2, 12);
     w_num_set(3, flash.auto_control);
-    W_NUM_disp();
+    w_num_disp();
+  } else if (SHOW_st.target == SHOW_HOT) {
+    w_num_set(0, 15);
+    w_num_set(1, 18);
+    w_num_set(2, 12);
+    w_num_set(3, flash.hot_mode == 2 ? 1 : 0);
+    w_num_disp();
   }
   APPROACH_ZERO(SHOW_st.stay_tick);
   if (!SHOW_st.stay_tick) page_jump_to(PAGE_MAIN);
