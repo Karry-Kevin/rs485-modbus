@@ -566,7 +566,11 @@ void PAGE_OILPUMP_update(evt_t evt) {
   w_num_disp();
   W_DEFAULT_BG_disp();
 }
-void PAGE_OILPUMP_exit(evt_t evt) { mb_oilpump_set(0); }
+void PAGE_OILPUMP_exit(evt_t evt) {
+  if (get_mb_oilpump_status_set()) {
+    mb_oilpump_set(0);
+  }
+}
 void PAGE_OILPUMP_input(evt_t evt) {
   u8 btn_id = evt.pl1;
   PressEvent pevt = evt.pl2;
