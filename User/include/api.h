@@ -28,8 +28,10 @@ static inline u8 get_temp_lv(void) { return (get_temp_set() - 8) / 3 + 1; }
 static inline u8 get_temp_type(void) { return flash.temp_type; }
 
 static inline void temp_type_change(void) {
-  if (flash.temp_type == TEMP_TYPE_AUTO)
+  if (flash.temp_type == TEMP_TYPE_AUTO) {
     flash.temp_type = TEMP_TYPE_MAMUAL;
+    flash.auto_control = 0;
+  }
   else
     flash.temp_type = TEMP_TYPE_AUTO;
   flash_save();
@@ -41,6 +43,10 @@ static inline void temp_type_set(u8 type) {
 
   if (type == TEMP_TYPE_AUTO || type == TEMP_TYPE_MAMUAL)
     flash.temp_type = type;
+  if (type == TEMP_TYPE_MAMUAL) {
+    flash.auto_control = 0;
+  }
+  flash_save();
 }
 
 static inline void language_change(void) {
@@ -69,6 +75,17 @@ static inline void sound_mute_change(void) {
 //  flash_save();
 //  WT588F_Play_Index(1);
 //}
+
+static inline void auto_control_change(void) {
+  page_jump_to_show(0,100);
+  flash.auto_control = 1 - flash.auto_control;
+  flash_save();
+}
+static inline void auto_control_set(uint8_t en) {
+  page_jump_to_show(0,100);
+  flash.auto_control = en;
+  flash_save();
+}
 
 u8 is_power_off(void);
 void mb_power_on(void);

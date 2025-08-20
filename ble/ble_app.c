@@ -64,7 +64,7 @@ void ble_frame_process(const u8 *data, size_t len) {
       frame_29_t *ftr = (frame_29_t *)data;
       // 处理 29 帧
       ble_pair_password_ready(SWAP32(ftr->password));
-      PRINT("[timestamp]:%lu \n", &ftr->timestamp);
+      // PRINT("[timestamp]:%lu \n", &ftr->timestamp);
 
       switch (ftr->query_cmd) {
         case 0: {
@@ -121,9 +121,12 @@ void ble_frame_process(const u8 *data, size_t len) {
       flash.power = frame_26->ignition_power * 5 + 65; /* 点火塞功率 */
       flash.oil_capacity = frame_26->oil_capacity;     /* 油箱容量选择 */
       flash.oil_flow = frame_26->oil_flow;             /* 油箱流量选择 */
+      u8 last_auto_control = flash.auto_control;
       flash.auto_control = frame_26->auto_control;     /* 自动启停 */
+      if(flash.auto_control != last_auto_control) auto_control_set(flash.auto_control);
       if (flash.auto_control == 1) {
         flash.temp_type = TEMP_TYPE_AUTO;
+        auto_control_ex_on(0);
       }
       //! hot mode
       flash_save();
@@ -159,6 +162,9 @@ void frame_5A_init(frame_5A_t *f) {
   f->len = sizeof(frame_5A_t) - 2;
   f->product_id = 1;
   f->state_run = mbfr.run_status_get;
+  if(mbfr.run_status_get == 0 && is_auto_control_ex() == 1) {
+    f->state_run = TASK_AUTO_SS;
+  }
   u8 err = get_error();
   f->error = err >= 1 ? err + 1 : err;
   f->vol_supply = SWAP16(mbfr.vol);

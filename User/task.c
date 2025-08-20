@@ -62,6 +62,7 @@ tmosEvents task_10ms(tmosTaskID task_id, tmosEvents events) {
     // adc_ticks();
     wt588e.ticks(&wt588e);
     mb_turn_in_handle();
+    comp_auto_control_impl();
     tmos_start_task(task_10ms_id, USER_EVT_1, MS1_TO_SYSTEM_TIME(10));
     return events ^ USER_EVT_1;
   }

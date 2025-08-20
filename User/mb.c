@@ -354,10 +354,14 @@ void mb_oilpump_change(void) {
 u8 wait_complete_power_off = 0;
 void mb_power_on(void) {
   if (!_is_power_off()) return;
-  fw.run_status_set = Old_PowerOn;
-  mb_send_immediately();
-  wait_complete_power_off = 1;
-  // POWER_KEEP;
+  if (is_auto_control_ex()) {
+    auto_control_ex_off();
+  } else {
+    if (flash.auto_control == 1) auto_control_ex_on(1);
+    fw.run_status_set = Old_PowerOn;
+    mb_send_immediately();
+    wait_complete_power_off = 1;
+  }
 }
 
 //void mb_on_complete_power_off(void) {
@@ -390,6 +394,7 @@ void mb_on_oilpump_off(void) {
 }
 
 void mb_power_off(void) {
+  auto_control_ex_off();
   if (_is_power_off()) return;
   fw.run_status_set = Old_PowerOff;
   mb_send_immediately();
@@ -726,4 +731,54 @@ void _mb_handle(void) {
   uart_process_received_frames();
 //  mb_on_complete_power_off();
   // mb_on_error_power_off();
+}
+
+
+
+u8 _auto_control_ex = 0;
+
+u8 is_auto_control_ex() { return _auto_control_ex; }
+
+void auto_control_ex_on(u8 force) {
+  if (!is_power_off() || force == 1) _auto_control_ex = 1;
+}
+void auto_control_ex_off() {
+  _auto_control_ex = 0;
+  // comp_bl_sleep();
+}
+
+void comp_power_auto_on(void) {
+  if (mbfr.run_status_get == TASK_IdleMode && fw.run_status_set != Old_PowerOn) {
+    fw.run_status_set = Old_PowerOn;
+    // WT588F_Play_Index(2);
+  }
+}
+
+void comp_power_auto_off(void) {
+  if (mbfr.run_status_get != TASK_IdleMode && mbfr.run_status_get != TASK_Turn_Off &&
+      mbfr.run_status_get != TASK_Wait_Off && mbfr.run_status_get != TASK_Shutdown &&
+      fw.run_status_set != Old_PowerOff) {
+    fw.run_status_set = Old_PowerOff;
+    // WT588F_Play_Index(5);
+  }
+}
+
+#define AUTO_CONTROL_SENSETIVITY 2
+void comp_auto_control_impl(void) {  // ON
+  if (flash.temp_type == 0xCD) {
+    flash.auto_control = 0;
+    _auto_control_ex = 0;
+  }
+  if(flash.auto_control == 0) _auto_control_ex = 0;
+  static uint8_t last_error = 0;
+  if (last_error == 0 && get_error() != 0) _auto_control_ex = 0;
+  last_error = get_error();
+  if (_auto_control_ex == 0) return;
+
+  if (HJ_Temperature >= flash.temp_set + 1) {
+    comp_power_auto_off();
+  }
+  if (HJ_Temperature <= flash.temp_set - AUTO_CONTROL_SENSETIVITY) {
+    comp_power_auto_on();
+  }
 }

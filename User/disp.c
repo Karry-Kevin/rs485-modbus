@@ -14,6 +14,7 @@ BLINK_DEF;
   }
 
 void page_jump_to(page_t page);
+void page_jump_to_show(uint8_t sth,uint8_t time);
 
 void PAGE_MAIN_init(evt_t evt);
 void PAGE_MAIN_update(evt_t evt);
@@ -50,16 +51,20 @@ void PAGE_BLE_PAIR_update(evt_t evt);
 void PAGE_BLE_PAIR_exit(evt_t evt);
 void PAGE_BLE_PAIR_input(evt_t evt);
 
+void PAGE_SHOW_init(evt_t evt);
+void PAGE_SHOW_update(evt_t evt);
+void PAGE_SHOW_exit(evt_t evt);
+void PAGE_SHOW_input(evt_t evt);
+
 disp_manage_t disp = {
     .page_prev = PAGE_NULL,
     .page_now = PAGE_MAIN,
 };
 
-fn_disp_page_t disp_page[8] = {
-    PAGE(PAGE_MAIN),     PAGE(PAGE_REMOTE),  PAGE(PAGE_OILPUMP),
-    PAGE(PAGE_TIMING),   PAGE(PAGE_SETTING), PAGE(PAGE_ERROR),
-    PAGE(PAGE_BLE_PAIR),
-};
+fn_disp_page_t disp_page[9] = {PAGE(PAGE_MAIN),     PAGE(PAGE_REMOTE),
+                               PAGE(PAGE_OILPUMP),  PAGE(PAGE_TIMING),
+                               PAGE(PAGE_SETTING),  PAGE(PAGE_ERROR),
+                               PAGE(PAGE_BLE_PAIR), PAGE(PAGE_SHOW)};
 
 typedef struct {
 } widgets_t;
@@ -115,6 +120,37 @@ void disp_mq_handle(void) {
     case I_BTN_INPUT:
       disp_page[evt.page].btn_input(evt);
       break;
+    default:
+      break;
+  }
+}
+
+void disp_mq_test_handle(void) {
+  BLINK_TICK;
+  // disp_mq_send((evt_t){G_UPDATE});  // !?
+
+  static uint8_t data = 0x01;
+  evt_t evt;
+  disp_mq_recv(&evt);
+  if (evt.type == EVT_NULL) return;
+  if (evt.page != disp.page_now && evt.type != G_EXIT) return;
+  switch (evt.type) {
+
+    case I_BTN_INPUT:
+    {
+      u8 btn_id = evt.pl1;
+      PressEvent pevt = evt.pl2;
+      u8 repeat = evt.pl3;
+
+      PRINT("PEVT:%d,BTN_ID:%d,BTN_CNT:%d\n", pevt, btn_id, repeat);
+      switch (btn_id) {
+        case BTN_UP:
+          data <<= 1;
+          tm1629b_write_reg(0x00,data);
+          break;
+      }
+    }
+    break;
     default:
       break;
   }
@@ -397,9 +433,12 @@ void PAGE_MAIN_input(evt_t evt) {
   // PRINT("PEVT:%d,BTN_ID:%d,BTN_CNT:%d\n", pevt, btn_id, repeat);
   switch (btn_id) {
     case BTN_POWERON:
-      if (pevt == LONG_PRESS_START) mb_power_change();
-      else if(pevt == PRESS_REPEAT && repeat == 2) mb_clean();
-      else if(pevt == PRESS_REPEAT && repeat == 4) mb_only_fan();
+      if (pevt == LONG_PRESS_START)
+        mb_power_change();
+      else if (pevt == PRESS_REPEAT && repeat == 2)
+        mb_clean();
+      else if (pevt == PRESS_REPEAT && repeat == 4)
+        mb_only_fan();
       break;
     case BTN_UP:
     case BTN_DOWN:
@@ -437,7 +476,7 @@ void PAGE_MAIN_input(evt_t evt) {
               language_change();
               break;
             case 5:
-              page_jump_to(PAGE_OILPUMP);
+              auto_control_change();
               break;
             case 6:
               sound_mute_change();
@@ -1125,4 +1164,34 @@ void PAGE_ERROR_input(evt_t evt) {
       }
       break;
   }
+}
+
+typedef enum { SHOW_AC } SHOW;
+
+struct {
+  u8 target;
+  u8 stay_tick;
+} SHOW_st;
+
+void PAGE_SHOW_init(evt_t evt) {}
+void PAGE_SHOW_update(evt_t evt) {
+  tm1721_ram_clear();
+  if (SHOW_st.target == SHOW_AC) {
+    w_num_set(0, 23);
+    w_num_set(1, 11);
+    w_num_set(2, 12);
+    w_num_set(3, flash.auto_control);
+    W_NUM_disp();
+  }
+  APPROACH_ZERO(SHOW_st.stay_tick);
+  if (!SHOW_st.stay_tick) page_jump_to(PAGE_MAIN);
+  W_DEFAULT_BG_disp();
+}
+void PAGE_SHOW_exit(evt_t evt) {}
+void PAGE_SHOW_input(evt_t evt) {}
+
+void page_jump_to_show(uint8_t sth,uint8_t time) {
+  SHOW_st.target = sth;
+  SHOW_st.stay_tick = time;
+  page_jump_to(PAGE_SHOW);
 }

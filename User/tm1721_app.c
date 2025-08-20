@@ -89,6 +89,7 @@ u8 num_table[] = {
     /*20*/ 0b01011110U, /*U*/
     /*21*/ 0b10101110U, /*E*/
     /*22*/ 0b00111110U, /*b*/
+    /*23*/ 0b11110111U, /*A*/
 };
 
 typedef struct {
@@ -171,18 +172,21 @@ void W_M_disp(void) { SET(2, BIT8); }
 void W_dot_2_disp(void) { SET(5, BIT1); }
 void W_dot_2_clear(void) { CLR(5, BIT1); }
 void W_DEFAULT_BG_disp(void) {
-  SET(1, BIT5);
+  SET(9, BIT8);  // T2
+  SET(6, BIT8);  // T3
+  SET(6, BIT2);  // T5
 
-  SET(7, BIT5);
-  SET(7, BIT7);
-  SET(7, BIT8);
-  SET(8, BIT2);
-  SET(8, BIT3);
-  SET(8, BIT4);
-
-  SET(2, BIT6);
-
-  if (!is_power_off()) W_FAN_rotate_disp();
+  // if (flash.temp_unit == TEMP_TYPE_C) SET(2, BIT6);
+  if (mbfr.run_status_get >= 6 && mbfr.run_status_get <= 8) {
+    W_decorate_bar_off();
+  } else if (mbfr.run_status_get != 0) {
+    W_decorate_bar_on();
+  } else if(1 == is_auto_control_ex()) {
+    W_decorate_bar_blink();
+  } else {
+    W_decorate_bar();
+  }
+  if (0 != mbfr.run_status_get) W_FAN_rotate_disp();
   if (is_mb_oilpump()) W_OILPUMP_disp();
   if (get_timing_on_en() || get_timing_off_en()) W_CLOCK_disp();
   W_RF_disp();
@@ -242,6 +246,164 @@ void W_RF_disp(void) {
 }
 
 void W_CLOCK_disp(void) { SET(8, BIT5); }
+
+void W_OILPUMP_disp(void) { SET(2, BIT6); }
+void W_OILGUN_disp(void) { SET(6, BIT1); }
+void W_OPTION_disp(void) { SET(2, BIT8); }
+
+void W_decorate_bar(void) {
+  SET(1, BIT6);  // T19
+  SET(1, BIT7);  // T20
+  SET(1, BIT5);  // T18
+  SET(1, BIT8);  // T21
+  SET(2, BIT1);  // T17
+  SET(1, BIT4);  // T22
+  SET(2, BIT2);  // T16
+  SET(1, BIT3);  // T23
+  SET(2, BIT3);  // T15
+  SET(1, BIT2);  // T24
+  SET(2, BIT4);  // T14
+  SET(1, BIT1);  // T25
+}
+void W_decorate_bar_on(void) {
+  CLR(1, BIT6);  // T19
+  CLR(1, BIT7);  // T20
+  CLR(1, BIT5);  // T18
+  CLR(1, BIT8);  // T21
+  CLR(2, BIT1);  // T17
+  CLR(1, BIT4);  // T22
+  CLR(2, BIT2);  // T16
+  CLR(1, BIT3);  // T23
+  CLR(2, BIT3);  // T15
+  CLR(1, BIT2);  // T24
+  CLR(2, BIT4);  // T14
+  CLR(1, BIT1);  // T25
+  static u8 i;
+  CYCLE_0(i, 60);
+  BETWEEN(i, 1, 60) {
+    SET(1, BIT6);  // T19
+    SET(1, BIT7);  // T20
+  }
+  BETWEEN(i, 11, 60) {
+    SET(1, BIT5);  // T18
+    SET(1, BIT8);  // T21
+  }
+  BETWEEN(i, 21, 60) {
+    SET(2, BIT1);  // T17
+    SET(1, BIT4);  // T22
+  }
+  BETWEEN(i, 31, 60) {
+    SET(2, BIT2);  // T16
+    SET(1, BIT3);  // T23
+  }
+  BETWEEN(i, 41, 60) {
+    SET(2, BIT3);  // T15
+    SET(1, BIT2);  // T24
+  }
+  BETWEEN(i, 51, 60) {
+    SET(2, BIT4);  // T14
+    SET(1, BIT1);  // T25
+  }
+}
+void W_decorate_bar_off(void) {
+  W_decorate_bar();
+  static u8 i;
+  CYCLE_0(i, 60);
+  BETWEEN(i, 1, 60) {
+    CLR(2, BIT4);  // T14
+    CLR(1, BIT1);  // T25
+  }
+  BETWEEN(i, 11, 60) {
+    CLR(2, BIT3);  // T15
+    CLR(1, BIT2);  // T24
+  }
+  BETWEEN(i, 21, 60) {
+    CLR(2, BIT2);  // T16
+    CLR(1, BIT3);  // T23
+  }
+  BETWEEN(i, 31, 60) {
+    CLR(2, BIT1);  // T17
+    CLR(1, BIT4);  // T22
+  }
+  BETWEEN(i, 41, 60) {
+    CLR(1, BIT5);  // T18
+    CLR(1, BIT8);  // T21
+  }
+  BETWEEN(i, 51, 60) {
+    CLR(1, BIT6);  // T19
+    CLR(1, BIT7);  // T20
+  }
+}
+void W_decorate_bar_blink(void) {
+  __BLINKON {
+    SET(1, BIT6);  // T19
+    SET(1, BIT7);  // T20
+    SET(1, BIT5);  // T18
+    SET(1, BIT8);  // T21
+    SET(2, BIT1);  // T17
+    SET(1, BIT4);  // T22
+    SET(2, BIT2);  // T16
+    SET(1, BIT3);  // T23
+    SET(2, BIT3);  // T15
+    SET(1, BIT2);  // T24
+    SET(2, BIT4);  // T14
+    SET(1, BIT1);  // T25
+  }
+  __BLINKOFF {
+    CLR(1, BIT6);  // T19
+    CLR(1, BIT7);  // T20
+    CLR(1, BIT5);  // T18
+    CLR(1, BIT8);  // T21
+    CLR(2, BIT1);  // T17
+    CLR(1, BIT4);  // T22
+    CLR(2, BIT2);  // T16
+    CLR(1, BIT3);  // T23
+    CLR(2, BIT3);  // T15
+    CLR(1, BIT2);  // T24
+    CLR(2, BIT4);  // T14
+    CLR(1, BIT1);  // T25
+  }
+}
+
+void W_ERROR_disp(void) {
+  static u8 i;
+  CYCLE_0(i, 60);
+  u8 error = get_error();
+  // error = 3;
+  if (error == 1 || error == 2) {  // 电压
+    BETWEEN(i, 1, 30) { CLR(6, BIT2); }
+  } else if (error == 3) {  // 点火塞
+    BETWEEN(i, 1, 30) { CLR(2, BIT5); }
+    BETWEEN(i, 31, 60) { SET(2, BIT5); }
+  } else if (error == 4) {  // 油泵
+    BETWEEN(i, 1, 30) { CLR(2, BIT6); }
+    BETWEEN(i, 31, 60) { SET(2, BIT6); }
+  } else if (error == 5 || error == 9) {  // 加热温度过高或传感器
+    // BETWEEN(i, 1, 30) { CLR(1, BIT2); }
+  } else if (error == 6) {  // 电机
+    // BETWEEN(i, 1, 30) {
+    //   CLR(3, BIT1);
+    //   CLR(3, BIT2);
+    //   CLR(3, BIT4);
+    //   CLR(2, BIT8);
+    //   CLR(2, BIT7);
+    //   CLR(2, BIT6);
+    //   CLR(3, BIT3);
+    // }
+  } else if (error == 7) {  // 断线
+    // BETWEEN(i, 1, 30) { SET(3, BIT5); }
+  } else if (error == 8 || error == 10) {  // 火焰熄灭或点火失败
+    // BETWEEN(i, 1, 30) {
+    //   CLR(1, BIT8);
+    //   CLR(1, BIT7);
+    //   CLR(1, BIT4);
+    //   CLR(1, BIT3);
+    //   CLR(1, BIT6);
+    //   CLR(1, BIT5);
+    // }
+  }
+}
+
 
 void W_COLON_disp(void) { SET(7, BIT1); }
 

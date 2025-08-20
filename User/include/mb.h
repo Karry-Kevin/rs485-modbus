@@ -31,3 +31,11 @@ typedef struct {
 }MbInfo;
 
 extern MbInfo mb_info;
+
+void comp_auto_control_impl(void);
+
+u8 is_auto_control_ex();
+
+void auto_control_ex_on(u8 force);
+
+void auto_control_ex_off();
