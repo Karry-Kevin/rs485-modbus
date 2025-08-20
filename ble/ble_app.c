@@ -214,7 +214,7 @@ void frame_5D_init(frame_5D_t *f) {
   f->reserved[0] = 0xFF;
   f->reserved[1] = 0xFF;
   f->reserved[2] = 0xFF;
-  f->reserved[3] = 0xFF;
+  // f->reserved[3] = 0xFF;
 
   f->cnt = ble_app.count++;
   f->check = SWAP16(crc16_modbus(f, sizeof(frame_5D_t) - 2));
