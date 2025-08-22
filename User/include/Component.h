@@ -113,6 +113,7 @@ enum {
     STOP_CLEANING_MODE = Old_PowerOff,
 	Start_only_fan = 0xAB,
 	Stop_only_fan = Old_PowerOff,
+	Reset_oil = 0x50,
     Add_need_board_info = 0xEF,
 };
 

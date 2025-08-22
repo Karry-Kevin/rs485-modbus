@@ -41,11 +41,12 @@ void ble_frame_process(const u8 *data, size_t len) {
         else if (flash.temp_set < fore_temp)
           WT588F_Play_Index(4);
         // break;
-      } else if (ftr->run_status_set == 0xA1) {  // 清理模式
-        mb_clean();
+      // } else if (ftr->run_status_set == 0xA1) {  // 清理模式
+      //   mb_clean();
       } else if (ftr->run_status_set == 0xAB) {  // 通风模式
         mb_only_fan();
       } else if (ftr->run_status_set == 0x50) {  // 燃油百分比复位
+        mb_reset_oil();
       } else if (ftr->run_status_set == 0x53) {  // 手动泵油
       } else if (ftr->run_status_set == 0x55) {  // 停止泵油
       }
@@ -149,7 +150,8 @@ void ble_frame_process(const u8 *data, size_t len) {
         return;
       }
       frame_28_t *frame_28 = (frame_28_t *)data;
-
+      
+      flash.sound_switch = frame_28->sound_switch; /* 声音开关 0:关闭 1:开启 */
       flash_save();
       break;
     }
@@ -187,7 +189,7 @@ void frame_5A_init(frame_5A_t *f) {
   f->time_running = SWAP32(0);
   f->altitude = SWAP16(get_altitude() / 10);
   f->temp_type = get_temp_type() == TEMP_TYPE_MAMUAL ? 1 : 2;
-  f->temp_env = ptc_temp;
+  f->temp_env = get_temp_env();
   f->cnt = ble_app.count++;
   f->check = SWAP16(crc16_modbus(f, sizeof(frame_5A_t) - 2));
 }

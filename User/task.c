@@ -109,7 +109,7 @@ tmosEvents task_100ms(tmosTaskID task_id, tmosEvents events) {
 
     flash_proc();
     wt588e_handle(&wt588e);
-    // timing_handle();
+    timing_handle();
     // WT588F_AudioPlay();
     _mb_handle();
     // adc_handle();
@@ -135,14 +135,16 @@ void app_init(void) {
 
 
   disp_init();
-  rf_init();
+  // rf_init();
   timing_init();
   HP20X_Initial();
-  EC11_Init();
-  Tim0_Init();
+  // EC11_Init();
+  // Tim0_Init();
   wt588e_init(&wt588e);
   wt588e.set_play_index(&wt588e,0x01);
   wt588e_handle(&wt588e);
+
+  DelayMs(500);
 
   task_10ms_id = TMOS_ProcessEventRegister(task_10ms);
   tmos_start_task(task_10ms_id, USER_EVT_1, MS1_TO_SYSTEM_TIME(10));

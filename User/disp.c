@@ -56,6 +56,11 @@ void PAGE_SHOW_update(evt_t evt);
 void PAGE_SHOW_exit(evt_t evt);
 void PAGE_SHOW_input(evt_t evt);
 
+void PAGE_STANDBY_init(evt_t evt);
+void PAGE_STANDBY_update(evt_t evt);
+void PAGE_STANDBY_exit(evt_t evt);
+void PAGE_STANDBY_input(evt_t evt);
+
 disp_manage_t disp = {
     .page_prev = PAGE_NULL,
     .page_now = PAGE_MAIN,
@@ -99,10 +104,18 @@ static inline void disp_mq_recv(evt_t* evt) {
   mq.r = (mq.r + 1) % MQ_SIZE;
 }
 
+static uint32_t sleep_time = 1500;
 void disp_mq_handle(void) {
   BLINK_TICK;
   // disp_mq_send((evt_t){G_UPDATE});  // !?
-
+  // APPROACH_ZERO(sleep_time);
+  // if(sleep_time == 0x00)
+  // {
+  //   if(disp.page_now != PAGE_STANDBY)
+  //   {
+  //     page_jump_to(PAGE_STANDBY);
+  //   }
+  // }
   evt_t evt;
   disp_mq_recv(&evt);
   if (evt.type == EVT_NULL) return;
@@ -422,8 +435,15 @@ void PAGE_MAIN_input(evt_t evt) {
           break;
         case LONG_PRESS_START:
           // page_jump_to(btn_id == BTN_UP ? PAGE_REMOTE : PAGE_OILPUMP);
-          page_jump_to(btn_id == BTN_UP ? PAGE_MAIN : PAGE_OILPUMP);
-
+          if(btn_id == BTN_UP)
+          {
+            ble_rc_start_pair();
+          }
+          else
+          {
+            page_jump_to(PAGE_OILPUMP);
+          }
+          // page_jump_to(btn_id == BTN_UP ? PAGE_MAIN : PAGE_OILPUMP);
           break;
       }
       break;
@@ -442,18 +462,15 @@ void PAGE_MAIN_input(evt_t evt) {
               temp_type_change();
               break;
             case 3:
-              ble_rc_start_pair();
-              break;
-            case 4:
               language_change();
               break;
-            case 5:
+            case 4:
               auto_control_change();
               break;
-            case 6:
+            case 5:
               hot_mode_change();
               break;
-            case 7:
+            case 6:
               sound_mute_change();
               break;
             }
@@ -1129,7 +1146,7 @@ void PAGE_ERROR_input(evt_t evt) {
             //   language_change();
             //   WT588F_Play_Index(1);
             //   break;
-            case 4:
+            case 3:
               language_change();
               break;
             case 6:
@@ -1182,4 +1199,29 @@ void page_jump_to_show(uint8_t sth,uint8_t time) {
   SHOW_st.target = sth;
   SHOW_st.stay_tick = time;
   page_jump_to(PAGE_SHOW);
+}
+
+
+
+void PAGE_STANDBY_init(evt_t evt) {}
+void PAGE_STANDBY_update(evt_t evt) {
+  tm1629b_ram_clear();
+  // SET(1, BIT6);
+
+  // if (!SETTING_st.freeze) __BLINKON {
+  //   CLR(1, BIT6);
+  // }
+}
+void PAGE_STANDBY_exit(evt_t evt) {}
+void PAGE_STANDBY_input(evt_t evt) {
+  u8 btn_id = evt.pl1;
+  PressEvent pevt = evt.pl2;
+  u8 repeat = evt.pl3;
+
+  // PRINT("PEVT:%d,BTN_ID:%d,BTN_CNT:%d\n", pevt, btn_id, repeat);
+  if(pevt != NONE_PRESS)
+  {
+    sleep_time = 1500;
+    page_jump_to(PAGE_MAIN);
+  }
 }

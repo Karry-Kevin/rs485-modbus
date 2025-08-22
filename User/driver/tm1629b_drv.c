@@ -224,7 +224,11 @@ void tm1629b_write_reg(u8 addr, u8 data) {
 }
 
 void tm1629b_clear(void) {
-  for (u8 i = 0; i < LCD_MAX_RAM; i++) tm1629b_write_reg(i, 0xFF);  // 清除LCD
+  for (u8 i = 0; i < LCD_MAX_RAM; i++) tm1629b_write_reg(i, 0x00);  // 清除LCD
+}
+
+void tm1629b_full(void) {
+  for (u8 i = 0; i < LCD_MAX_RAM; i++) tm1629b_write_reg(i, 0xFF);  // 
 }
 
 void  tm1629b_init(void) {
@@ -270,7 +274,7 @@ void  tm1629b_init(void) {
   tm1629b_delay_us(2);
 
   CS_L;
-  tm1629b_clear();
+  tm1629b_full();
   CS_H;
   tm1629b_delay_us(2);
 

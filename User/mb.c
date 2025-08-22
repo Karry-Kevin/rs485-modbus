@@ -522,6 +522,11 @@ void mb_only_fan(void) {
   }
 }
 
+void mb_reset_oil(void)
+{
+  fw.run_status_set = Reset_oil;
+}
+
 void mb_fuel_reset(void) {
   if (mbfr.oilpercent != 100) {
    fw.run_status_set = Old_FuelReset;

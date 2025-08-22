@@ -17,5 +17,6 @@ void tm1629b_init(void);
 void tm1629b_read_key(u8* data);
 void tm1629b_write_pwm(u8 duty);
 void tm1629b_clear(void);
+void tm1629b_full(void);
 void tm1629b_write_reg(u8 addr, u8 data);
 #endif

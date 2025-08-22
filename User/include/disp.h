@@ -11,6 +11,8 @@ typedef enum {
   PAGE_ERROR,
   PAGE_BLE_PAIR,
   PAGE_SHOW,
+  PAGE_STANDBY,
+
 } page_t;
 
 typedef enum {
