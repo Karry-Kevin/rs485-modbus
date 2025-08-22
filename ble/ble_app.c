@@ -224,7 +224,7 @@ void frame_5D_init(frame_5D_t *f) {
   f->temperature_unit = 1;
   f->altitude_unit = 1;
   f->language = 0xFF;
-  f->reserved[0] = 0xFF;
+  f->reserved[0] = flash.sound_switch;
   f->reserved[1] = 0xFF;
   f->reserved[2] = 0xFF;
   // f->reserved[3] = 0xFF;

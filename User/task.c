@@ -141,10 +141,10 @@ void app_init(void) {
   // EC11_Init();
   // Tim0_Init();
   wt588e_init(&wt588e);
+  DelayMs(500);
   wt588e.set_play_index(&wt588e,0x01);
   wt588e_handle(&wt588e);
-
-  DelayMs(500);
+  DelayMs(400);
 
   task_10ms_id = TMOS_ProcessEventRegister(task_10ms);
   tmos_start_task(task_10ms_id, USER_EVT_1, MS1_TO_SYSTEM_TIME(10));
