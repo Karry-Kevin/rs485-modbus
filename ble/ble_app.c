@@ -138,6 +138,9 @@ void ble_frame_process(const u8 *data, size_t len) {
       frame_5C_init(&ftw);
       // PRINT("[password]:%08X\n", SWAP32(ftw.password));
       ble_noti_all_conn(&ftw, sizeof(ftw));
+
+      extern void reset_standby_time(void);
+      reset_standby_time();
       break;
     }
 
@@ -153,6 +156,9 @@ void ble_frame_process(const u8 *data, size_t len) {
       
       flash.sound_switch = frame_28->sound_switch; /* 声音开关 0:关闭 1:开启 */
       flash_save();
+
+      extern void reset_standby_time(void);
+      reset_standby_time();
       break;
     }
 

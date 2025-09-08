@@ -66,10 +66,11 @@ disp_manage_t disp = {
     .page_now = PAGE_MAIN,
 };
 
-fn_disp_page_t disp_page[9] = {PAGE(PAGE_MAIN),     PAGE(PAGE_REMOTE),
+fn_disp_page_t disp_page[10] = {PAGE(PAGE_MAIN),     PAGE(PAGE_REMOTE),
                                PAGE(PAGE_OILPUMP),  PAGE(PAGE_TIMING),
                                PAGE(PAGE_SETTING),  PAGE(PAGE_ERROR),
-                               PAGE(PAGE_BLE_PAIR), PAGE(PAGE_SHOW)};
+                               PAGE(PAGE_BLE_PAIR), PAGE(PAGE_SHOW),
+                               PAGE(PAGE_STANDBY)};
 
 typedef struct {
 } widgets_t;
@@ -104,22 +105,41 @@ static inline void disp_mq_recv(evt_t* evt) {
   mq.r = (mq.r + 1) % MQ_SIZE;
 }
 
-static uint32_t sleep_time = 1500;
+static uint32_t standby_time = 1500;
+void reset_standby_time(void) {
+  standby_time = 1500;
+}
+void standby_handle(void)
+{
+  APPROACH_ZERO(standby_time);
+  if(standby_time == 0x00)
+  {
+    if(disp.page_now != PAGE_STANDBY)
+    {
+      page_jump_to(PAGE_STANDBY);
+    }
+  }
+}
 void disp_mq_handle(void) {
   BLINK_TICK;
   // disp_mq_send((evt_t){G_UPDATE});  // !?
-  // APPROACH_ZERO(sleep_time);
-  // if(sleep_time == 0x00)
-  // {
-  //   if(disp.page_now != PAGE_STANDBY)
-  //   {
-  //     page_jump_to(PAGE_STANDBY);
-  //   }
-  // }
+
+  standby_handle();
+
+  if(mbfr.run_status_get != TASK_IdleMode || is_auto_control_ex() || mbfr.error > 0x01 || mbfr.oilrate > 0x00)
+  {
+    reset_standby_time();
+  }
   evt_t evt;
   disp_mq_recv(&evt);
   if (evt.type == EVT_NULL) return;
   if (evt.page != disp.page_now && evt.type != G_EXIT) return;
+
+  if(evt.type == I_BTN_INPUT && evt.pl2 != NONE_PRESS)
+  {
+    reset_standby_time();
+  }
+
   switch (evt.type) {
     case G_INIT:
       disp_page[evt.page].init(evt);
@@ -1202,15 +1222,21 @@ void page_jump_to_show(uint8_t sth,uint8_t time) {
 }
 
 
-
+static uint16_t count = 0x00;
 void PAGE_STANDBY_init(evt_t evt) {}
 void PAGE_STANDBY_update(evt_t evt) {
   tm1629b_ram_clear();
-  // SET(1, BIT6);
+  w_num_clr(0);
+  w_num_clr(1); 
+  w_num_clr(2);
+  w_num_clr(3);
+  w_num_disp();
+  W_standby_disp();
 
-  // if (!SETTING_st.freeze) __BLINKON {
-  //   CLR(1, BIT6);
-  // }
+  if(standby_time > 0x00)
+  {
+    page_jump_to(PAGE_MAIN);
+  }
 }
 void PAGE_STANDBY_exit(evt_t evt) {}
 void PAGE_STANDBY_input(evt_t evt) {
@@ -1221,7 +1247,7 @@ void PAGE_STANDBY_input(evt_t evt) {
   // PRINT("PEVT:%d,BTN_ID:%d,BTN_CNT:%d\n", pevt, btn_id, repeat);
   if(pevt != NONE_PRESS)
   {
-    sleep_time = 1500;
+    reset_standby_time();
     page_jump_to(PAGE_MAIN);
   }
 }

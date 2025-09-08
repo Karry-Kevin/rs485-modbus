@@ -569,3 +569,19 @@ void W_decorate_bar_off(void) {
   CLR(6,BIT5);
   CLR(6,BIT6);
 }
+
+
+void W_standby_disp(void)
+{
+
+  static u8 i;
+  CYCLE_0(i, 80);
+  BETWEEN(i, 1, 30)
+  {
+    SET(1,BIT6);
+  }
+  BETWEEN(i, 20, 120)
+  {
+    CLR(1,BIT6);
+  }
+}

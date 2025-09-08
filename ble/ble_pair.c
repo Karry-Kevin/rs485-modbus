@@ -83,7 +83,9 @@ void ble_pair_without_password_fsm(void) {
     }
   }
 }
-void ble_pair_just_linked(void) { fsm.is_just_linked = 1; }
+void ble_pair_just_linked(void) { fsm.is_just_linked = 1; 
+
+}
 void ble_pair_accept(void) { fsm.is_ble_pair_accept = 1; }
 void ble_pair_reject(void) { fsm.is_ble_pair_reject = 1; }
 

@@ -198,4 +198,8 @@ void ad_data_user_cb(u8 *data, u8 len) {
   } else if (f.key == 4) {
     mb_power_off();
   }
+
+  extern void reset_standby_time(void);
+  reset_standby_time();
+
 }

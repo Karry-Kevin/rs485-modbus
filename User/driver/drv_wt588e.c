@@ -451,5 +451,7 @@ uint8_t wt588e_data_change_single(dev_wt588e_t * wt588e_t,uint8_t addr)
 
 void WT588F_Play_Index(u8 index){
 //    sleep_ext_trigger();
+    extern void reset_standby_time(void);
+    reset_standby_time();
     wt588e_set_play_index(&wt588e,index);
 }

@@ -25,6 +25,17 @@ void W_on_disp(void);
 void W_of_disp(void);
 void W_off_disp(void);
 
+
+
+void W_START_LIGHT_disp(void);
+void W_ENHANSE_HEATING_MODE_disp(void);
+void W_AUTO_SS_disp(void);
+void W_VOICE_disp(void);
+void W_BLE_PAIR_disp(void);
+void W_BLE_disp(void);
+void W_MODE_disp(void);
+void W_ONLY_FAN_MODE_disp(void);
+
 void W_NAGA_disp(void);
 void W_dot_2_disp(void);
 void W_dot_2_clear(void);
@@ -44,5 +55,7 @@ void W_OPTION_disp(void);
 void W_decorate_bar(void);
 void W_decorate_bar_on(void);
 void W_decorate_bar_off(void);
+
+void W_standby_disp(void);
 
 #endif /* USER_INCLUDE_TM1721_APP_H_ */

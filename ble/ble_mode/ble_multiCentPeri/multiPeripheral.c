@@ -853,6 +853,9 @@ static void peripheralStateNotificationCB(gapRole_States_t newState,
     case GAPROLE_CONNECTED:
       if (pEvent->gap.opcode == GAP_LINK_ESTABLISHED_EVENT) {
         ble_conn_flag = 1;
+        extern void reset_standby_time(void);
+        reset_standby_time();
+        
         Peripheral_LinkEstablished(pEvent);
         PRINT("Connected..\n");
       }
