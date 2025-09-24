@@ -1117,7 +1117,10 @@ void PAGE_ERROR_update(evt_t evt) {
     APPROACH_ZERO(ERROR_st.err_sound_play_gap);
     if (ERROR_st.err_sound_play_gap == 0) {
       ERROR_st.err_sound_play_gap = 200;
-      WT588F_Play_Index(5 + get_error());
+      if(error <= 10)
+      {
+        WT588F_Play_Index(5 + error);
+      }
     }
     W_DEFAULT_BG_disp();
   }
