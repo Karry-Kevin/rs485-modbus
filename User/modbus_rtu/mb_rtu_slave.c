@@ -66,40 +66,6 @@ static void MB_Slave_Parse(void)
     uint16_t addr = (rxBuf[2] << 8) | rxBuf[3];
     // uint16_t num  = (rxBuf[4] << 8) | rxBuf[5];
 
-#if 0   //包含功能码
-    if(fn == 0x03&& addr <= REG_MAX)
-    {
-        uint16_t num = 0x01;
-        txBuf[0] = addr_code;
-        txBuf[1] = fn;
-        txBuf[3] = rxBuf[2];                          
-        txBuf[4] = rxBuf[3]; 
-
-        if(addr == 0x9D)
-        {
-            num = 0x05;
-            txBuf[2] = 2+ num * 2;
-            for (uint16_t i = 0; i < num; ++i)
-            {
-                txBuf[5 + i * 2]     = holdingReg[0x09 + i] >> 8;
-                txBuf[5 + i * 2 + 1] = holdingReg[0x09 + i] & 0xFF;
-            }
-
-        }
-        else
-        {
-            num = 0x01;
-            txBuf[2] = 2+ num * 2;
-            txBuf[5 + (num-1) * 2]     = holdingReg[addr] >> 8;
-            txBuf[5 + (num-1) * 2 + 1] = holdingReg[addr] & 0xFF;
-        }
-        uint16_t crc = crc16(txBuf, 5 + num * 2);
-        txBuf[5 + num * 2]     = crc & 0xFF;
-        txBuf[5 + num * 2 + 1] = crc >> 8;
-        SlaveReply(txBuf, 5 + num * 2 + 2);
-        
-    }
-#else   //功能码被长度替代
     if(fn == 0x03)
     {
         uint16_t val;
@@ -131,9 +97,14 @@ static void MB_Slave_Parse(void)
     {
         uint16_t val;
         uint8_t flag;
-        if(addr >= 0x01 && addr <= 0x04 || addr == 0x08)    //判断地址是否有效
+        if(addr < 0x09)    //判断地址是否有效
         {
-
+            uint8_t flag = get_index(addr);
+            if(flag < 0x00)
+            {
+                //返回错误帧
+                return;
+            }
         }
         else
         {
@@ -191,37 +162,6 @@ static void MB_Slave_Parse(void)
         txBuf[4 + num * 2 + 1] = crc >> 8;
         SlaveReply(txBuf, 4 + num * 2 + 2);
     }
-#endif
-
-    // /* 03 读保持寄存器 */
-    // if (fn == 0x03 && addr + num <= REG_MAX && num >= 1 && num <= 125)
-    // {
-    //     txBuf[0] = addr_code;
-    //     txBuf[1] = fn;
-    //     txBuf[2] = 2+ num * 2;
-    //     txBuf[3] = rxBuf[2];                          
-    //     txBuf[4] = rxBuf[3];                          
-    //     for (uint16_t i = 0; i < num; ++i)
-    //     {
-    //         txBuf[5 + i * 2]     = holdingReg[addr + i] >> 8;
-    //         txBuf[5 + i * 2 + 1] = holdingReg[addr + i] & 0xFF;
-    //     }
-    //     uint16_t crc = crc16(txBuf, 5 + num * 2);
-    //     txBuf[5 + num * 2]     = crc & 0xFF;
-    //     txBuf[5 + num * 2 + 1] = crc >> 8;
-    //     SlaveReply(txBuf, 3 + num * 2 + 2);
-    // }
-    // /* 06 写单寄存器 */
-    // else if (fn == 0x06 && addr < REG_MAX)
-    // {
-    //     uint16_t val = (rxBuf[4] << 8) | rxBuf[5];
-    //     holdingReg[addr] = val;                      // 立即写入
-    //     /* 原帧回传 */
-    //     rxBuf[rxLen - 2] = crc & 0xFF;               // 重填 CRC
-    //     rxBuf[rxLen - 1] = crc >> 8;
-    //     SlaveReply(rxBuf, rxLen);
-    // }
-    /* 其余功能码继续扩展 ... */
 }
 
 /* 接收状态机 */

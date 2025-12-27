@@ -65,6 +65,7 @@ tmosEvents task_100ms(tmosTaskID task_id, tmosEvents events) {
   if (events & USER_EVT_1) {
     // led_toggle();
 
+    flash_proc();
     led_engine_poll();
 
     timing_handle();

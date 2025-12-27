@@ -47,7 +47,9 @@ extern Type_Altitude Int_AvgAltitude;  // ���θ߶�
 void HP20X_Initial(void);
 void HP20X_DataProcess(void);
 
-inline static i8 get_temp_env(void) { return HJ_Temperature; }
+extern signed char ptc_temp;
+// inline static i8 get_temp_env(void) { return HJ_Temperature; }
+inline static i8 get_temp_env(void) { return ptc_temp; }
 inline static u16 get_altitude(void) { return Int_AvgAltitude.DATA/10; }
 
 #endif /* HAL_INCLUDE_HP_03N_DRV_H_ */

@@ -72,6 +72,7 @@ void ble_pair_without_password_fsm(void) {
       }
       break;
     case PAIR_WAIT_TBC: {
+      fsm.is_ble_pair_accept = 0x01;  //485中继 特定增加
       if (SYNC(fsm.is_ble_pair_accept)) {
         ble_pair_success_cb();
         fsm.state = PAIR_IDLE;

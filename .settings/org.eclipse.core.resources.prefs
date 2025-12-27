@@ -19,7 +19,6 @@ encoding//User/include/drv_wt588e.h=UTF-8
 encoding//User/include/mb.h=UTF-8
 encoding//User/include/tm1650_cfg.h=UTF-8
 encoding//User/include/tm1650_drv.h=UTF-8
-encoding//User/led/led_flash.c=UTF-8
 encoding//User/main.c=UTF-8
 encoding//User/mb.c=UTF-8
 encoding//User/modbus_rtu/ch592f_port.c=UTF-8

@@ -420,7 +420,7 @@ void mb_wind_send_frame_init(mb_wind_send_frame_t* f) {
     mbinfo_cnt = 0;
     f->run_status_set = 0xEF;
   }
-  f->temp_env = ptc_temp;
+  f->temp_env = get_temp_env();
   f->temp_set = flash.temp_set;
   f->oil_l = flash.oil_l;
   f->oil_h = flash.oil_h;

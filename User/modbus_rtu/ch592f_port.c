@@ -201,12 +201,15 @@ int8_t mb_reg_modify_addr(uint16_t val)
 
 }
 
+
 modbus_reg_t mb_reg_table[] =
 {
     {.addr = 0x01,.value = 0x00,.func = mb_reg_power_onoff},
     {.addr = 0x02,.value = 0x00,.func = mb_reg_mode},
     {.addr = 0x03,.value = 0x00,.func = mb_reg_temp_set},
     {.addr = 0x04,.value = 0x00,.func = mb_reg_manual_oil},
+
+    {.addr = 0x06,.value = 0x00,.func = NULL},
 
     {.addr = 0x08,.value = 0x05,.func = mb_reg_modify_addr},
 
@@ -284,11 +287,12 @@ void set_mb_reg_all(void)
     set_mb_value(0x02,flash.temp_type == TEMP_TYPE_AUTO ? 0x01:0x02);
     set_mb_value(0x03,flash.temp_set);
     set_mb_value(0x04,(mbfr.oilrate > 0x00)? 0x01 : 0x00);
+    set_mb_value(0x08,flash.modebus_addr);
     set_mb_value(0x09,mbfr.run_status_get);
     set_mb_value(0x0A,get_error());
     set_mb_value(0x0B,mbfr.vol);
     set_mb_value(0x0C,mbfr.temp_shell);
-    set_mb_value(0x0D,ptc_temp);
+    set_mb_value(0x0D,get_temp_env());
 }
 
 
