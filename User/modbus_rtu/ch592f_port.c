@@ -138,6 +138,11 @@ void MB_Port_TxComplete(void)
 
 int8_t mb_reg_power_onoff(uint16_t val)
 {
+    if(val != 0x00 && val != 0x01)     
+    {
+        return false;
+    }
+
     if(val)
     {
         mb_power_on();
@@ -152,6 +157,11 @@ int8_t mb_reg_power_onoff(uint16_t val)
 
 int8_t mb_reg_mode(uint16_t val)
 {
+    if(val != 0x01 && val != 0x02)     
+    {
+        return false;
+    }
+
     if(val == 0x01)
     {
         temp_type_set(TEMP_TYPE_AUTO);
@@ -170,6 +180,7 @@ int8_t mb_reg_temp_set(uint16_t val)
     {
         return false;
     }
+
     set_temp_set(val);
     flash_save();
     return true;
@@ -177,6 +188,11 @@ int8_t mb_reg_temp_set(uint16_t val)
 
 int8_t mb_reg_manual_oil(uint16_t val)
 {
+    if(val != 0x00 && val != 0x01) 
+    {
+        return false;
+    }
+
     if(val)
     {
         mb_oilpump_set(1);
@@ -190,14 +206,14 @@ int8_t mb_reg_manual_oil(uint16_t val)
 
 int8_t mb_reg_modify_addr(uint16_t val)
 {
-    if(val >= 0x01 && val <= 127)
+    if(val < 0x01 || val > 127)
     {
-        flash.modebus_addr = val;
-        flash_save();
-        return true;
+        return false;
     }
 
-    return false;
+    flash.modebus_addr = val;
+    flash_save();
+    return true;
 
 }
 
@@ -208,8 +224,6 @@ modbus_reg_t mb_reg_table[] =
     {.addr = 0x02,.value = 0x00,.func = mb_reg_mode},
     {.addr = 0x03,.value = 0x00,.func = mb_reg_temp_set},
     {.addr = 0x04,.value = 0x00,.func = mb_reg_manual_oil},
-
-    {.addr = 0x06,.value = 0x00,.func = NULL},
 
     {.addr = 0x08,.value = 0x05,.func = mb_reg_modify_addr},
 
@@ -237,12 +251,12 @@ int8_t mb_reg_func(int16_t index,uint16_t val)
 {
     if(index < 0x00)
     {
-        return false;
+        return -1;
     }
 
     if(mb_reg_table[index].func == NULL)
     {
-        return false;
+        return -2;
     }
 
     return mb_reg_table[index].func(val);

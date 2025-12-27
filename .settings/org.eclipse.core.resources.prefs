@@ -33,4 +33,5 @@ encoding//ble/ble_mode/ble_multiCentPeri/multiCentral.c=UTF-8
 encoding//ble/ble_mode/ble_multiCentPeri/multiPeripheral.c=UTF-8
 encoding//ble/ble_ota/OTAprofile.c=UTF-8
 encoding//ble/ble_ota/include/ota.h=UTF-8
+encoding//ble/ble_pair.c=UTF-8
 encoding//ble/ble_profile/gattprofile.c=UTF-8
