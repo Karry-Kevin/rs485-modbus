@@ -16,4 +16,29 @@ uint32_t MB_Port_GetTick_ms(void);     // 系统 tick（1 ms 分辨率）
 void MB_Port_StartRxTimeout(uint32_t timeout_ms); // 启动接收窗口超时
 bool MB_Port_IsRxTimeout(void);        // 查询超时事件（查询后自动清）
 
+
+//----------------------------------------------------------
+typedef struct {
+    uint16_t addr;
+    uint16_t value;
+    int8_t (*func)(uint16_t val);
+}modbus_reg_t;
+
+typedef struct {
+    uint16_t addr;
+    void (*func)(void);
+}modbus_w_reg_t;
+
+
+int16_t get_index(uint16_t addr);
+int8_t mb_reg_func(int16_t index,uint16_t val);
+void get_mb_value_by_index(int16_t index,uint16_t* value);
+void set_mb_value_by_index(int16_t index,uint16_t value);
+uint8_t get_mb_value(uint16_t addr,uint16_t* value);
+uint8_t set_mb_value(uint16_t addr,uint16_t value);
+void set_mb_reg_all(void);
+uint8_t modbus_get_addr(void);
+//-----------------------------------------------------------
+
+
 #endif

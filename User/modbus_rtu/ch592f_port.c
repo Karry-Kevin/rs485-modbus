@@ -133,3 +133,166 @@ void MB_Port_TxComplete(void)
     }
     
 }
+//-----------------------------------
+#include "api.h"
+
+int8_t mb_reg_power_onoff(uint16_t val)
+{
+    if(val)
+    {
+        mb_power_on();
+    }
+    else
+    {
+        mb_power_off();
+    }
+
+    return true;
+}
+
+int8_t mb_reg_mode(uint16_t val)
+{
+    if(val == 0x01)
+    {
+        temp_type_set(TEMP_TYPE_AUTO);
+    }
+    else if(val == 0x02)
+    {
+        temp_type_set(TEMP_TYPE_MAMUAL);
+    }
+    flash_save();
+    return true;
+}
+
+int8_t mb_reg_temp_set(uint16_t val)
+{
+    if(val < 8 || val >35)
+    {
+        return false;
+    }
+    set_temp_set(val);
+    flash_save();
+    return true;
+}
+
+int8_t mb_reg_manual_oil(uint16_t val)
+{
+    if(val)
+    {
+        mb_oilpump_set(1);
+    }
+    else
+    {
+        mb_oilpump_set(0);
+    }
+    return true;
+}
+
+int8_t mb_reg_modify_addr(uint16_t val)
+{
+    if(val >= 0x01 && val <= 127)
+    {
+        flash.modebus_addr = val;
+        flash_save();
+        return true;
+    }
+
+    return false;
+
+}
+
+modbus_reg_t mb_reg_table[] =
+{
+    {.addr = 0x01,.value = 0x00,.func = mb_reg_power_onoff},
+    {.addr = 0x02,.value = 0x00,.func = mb_reg_mode},
+    {.addr = 0x03,.value = 0x00,.func = mb_reg_temp_set},
+    {.addr = 0x04,.value = 0x00,.func = mb_reg_manual_oil},
+
+    {.addr = 0x08,.value = 0x05,.func = mb_reg_modify_addr},
+
+    {.addr = 0x09,.value = 0x00,.func = NULL},
+    {.addr = 0x0A,.value = 0x00,.func = NULL},
+    {.addr = 0x0B,.value = 0x00,.func = NULL},
+    {.addr = 0x0C,.value = 0x00,.func = NULL},
+    {.addr = 0x0D,.value = 0x00,.func = NULL},
+};
+#define MB_REG_TABLE_SIZE (sizeof(mb_reg_table)/sizeof(mb_reg_table[0]))
+
+int16_t get_index(uint16_t addr)
+{
+    uint16_t i = 0x00;
+    for(i = 0x00; i < MB_REG_TABLE_SIZE; i++)
+    {
+        if(mb_reg_table[i].addr == addr)
+        {
+            return i;
+        }
+    }
+    return -1;
+}
+int8_t mb_reg_func(int16_t index,uint16_t val)
+{
+    if(index < 0x00)
+    {
+        return false;
+    }
+
+    if(mb_reg_table[index].func == NULL)
+    {
+        return false;
+    }
+
+    return mb_reg_table[index].func(val);
+}
+
+void get_mb_value_by_index(int16_t index,uint16_t* value)
+{
+    *value = mb_reg_table[index].value;
+}
+
+void set_mb_value_by_index(int16_t index,uint16_t value)
+{
+    mb_reg_table[index].value = value;
+}
+
+uint8_t get_mb_value(uint16_t addr,uint16_t* value)
+{
+    if (value == NULL) return false;
+    int16_t index = get_index(addr);
+    if(index >= 0x00)
+    {
+        get_mb_value_by_index(index,value);
+        return true;
+    }
+    return false;
+}
+
+uint8_t set_mb_value(uint16_t addr,uint16_t value)
+{
+    int16_t index = get_index(addr);
+    if(index >= 0x00)
+    {
+        set_mb_value_by_index(index,value);
+        return true;
+    }
+    return false;
+}
+#include "mb.h"
+void set_mb_reg_all(void)
+{
+    set_mb_value(0x01,(mbfr.run_status_get > TASK_IdleMode && mbfr.run_status_get<TASK_Turn_Off)? 0x01 : 0x00);
+    set_mb_value(0x02,flash.temp_type == TEMP_TYPE_AUTO ? 0x01:0x02);
+    set_mb_value(0x03,flash.temp_set);
+    set_mb_value(0x04,(mbfr.oilrate > 0x00)? 0x01 : 0x00);
+    set_mb_value(0x09,mbfr.run_status_get);
+    set_mb_value(0x0A,get_error());
+    set_mb_value(0x0B,mbfr.vol);
+    set_mb_value(0x0C,mbfr.temp_shell);
+    set_mb_value(0x0D,ptc_temp);
+}
+
+
+uint8_t modbus_get_addr(void)
+{
+    return flash.modebus_addr;
+}

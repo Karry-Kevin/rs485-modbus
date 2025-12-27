@@ -12,7 +12,7 @@
 
 void Tim0_Init(void)  // 100us
 {
-  TMR0_TimerInit(FREQ_SYS / 100);       // 设置定时时间 10 --100ms //10000  100us
+  TMR0_TimerInit(FREQ_SYS / 1000);       // 设置定时时间 10 --100ms //10000  100us
   TMR0_ITCfg(ENABLE, TMR0_3_IT_CYC_END);  // 开启中断
   PFIC_EnableIRQ(TMR0_IRQn);
 }
@@ -32,6 +32,6 @@ void TMR0_IRQHandler(void)  // TMR0 定时中断
     TMR0_ClearITFlag(TMR0_3_IT_CYC_END);  // 清除中断标志
     // rf_rx_sm();
     // EC11_Update();
-    sys_1ms += 10;
+    sys_1ms += 1;
   }
 }

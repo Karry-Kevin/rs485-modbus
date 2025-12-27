@@ -8,10 +8,6 @@
 // #ifndef MB_SLAVE_ADDR
 // #define MB_SLAVE_ADDR   0x01
 // #endif
-#ifndef REG_MAX
-#define REG_MAX         256
-#endif
-
 
 
 void MB_Slave_Init(uint32_t baud);

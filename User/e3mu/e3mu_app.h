@@ -25,6 +25,7 @@ typedef enum {
   EE_OIL_FLOW,
   EE_SOUND_SWITCH,
   EE_HOT_MODE,
+  EE_MODEBUS_ADDR,
   EE_PARA_VERSION,
 } EE_ADDR;
 
@@ -51,7 +52,7 @@ typedef struct {
   u8 sound_switch;
   u8 hot_mode;
   u8 temp_unit;
-
+  u8 modebus_addr;
   u32 para_version;
 } Flash;
 extern Flash flash;

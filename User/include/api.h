@@ -1,5 +1,6 @@
 #include "main.h"
-
+#ifndef __API_H__
+#define __API_H__
 static inline u8 get_temp_set(void) { return flash.temp_set; }
 
 static inline void set_temp_set(u8 temp) {
@@ -122,3 +123,6 @@ u16 get_vol(void);
 u8 get_ignition_current(void);
 
 u8 is_mb_oilpump(void);
+
+#endif
+

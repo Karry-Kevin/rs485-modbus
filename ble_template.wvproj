@@ -173,7 +173,8 @@
 							"${project}/User/e3mu",
 							"${project}/User/MultiButton",
 							"${project}/User/modbus_rtu",
-							"${project}/User/queue"
+							"${project}/User/queue",
+							"${project}/User/led"
 						],
 						"include_system_paths": [],
 						"include_files": []
@@ -681,7 +682,7 @@
 		"address": "0x00000000",
 		"target_path": "obj\\ble_template.hex",
 		"clkSpeed": "High",
-		"debug_interface_mode": "",
+		"debug_interface_mode": "1-wire serial",
 		"erase": true,
 		"program": true,
 		"verify": true,

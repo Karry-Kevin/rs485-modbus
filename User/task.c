@@ -1,6 +1,7 @@
 #include "main.h"
 #include "mb_rtu_slave.h"
 #include "mb.h"
+#include "led_engine.h"
 
 #define USER_EVT_1 0x0001
 
@@ -62,7 +63,9 @@ tmosEvents task_50ms(tmosTaskID task_id, tmosEvents events) {
 
 tmosEvents task_100ms(tmosTaskID task_id, tmosEvents events) {
   if (events & USER_EVT_1) {
-    led_toggle();
+    // led_toggle();
+
+    led_engine_poll();
 
     timing_handle();
     _mb_handle();
@@ -88,7 +91,8 @@ void app_init(void) {
   Tim0_Init();
   MB_Slave_Init(9600);
 
-  led_test_init();
+  // led_test_init();
+  led_engine_init();
 
 
   task_10ms_id = TMOS_ProcessEventRegister(task_10ms);
