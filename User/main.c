@@ -46,9 +46,6 @@ int main() {
   // GPIOA_ModeCfg(GPIO_Pin_10, GPIO_ModeOut_PP_5mA);
   // GPIOA_SetBits(GPIO_Pin_10);
 #endif
-  // ble_init();
-  // tm1721_init();
-  // disp_init();
   app_init();    
   Main_Circulation();
 }

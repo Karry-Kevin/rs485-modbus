@@ -1,7 +1,10 @@
+#ifndef __MB_H__
+#define __MB_H__
 void uart_init(void);
 void mb_handle(void);
 void mb_send_immediately(void);
 void mb_turn_in_handle(void);
+// void _mb_handle(void);
 
 typedef struct {
   u8 head;            /* 起始字符 0x76 */
@@ -39,3 +42,5 @@ u8 is_auto_control_ex();
 void auto_control_ex_on(u8 force);
 
 void auto_control_ex_off();
+
+#endif
