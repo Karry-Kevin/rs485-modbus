@@ -90,6 +90,11 @@ void led_engine_poll(void)
                 led_port_on(i);
                 continue ;
             }
+            else if(mbfr.run_status_get == TASK_OnlyFanRun || mbfr.run_status_get == TASK_Cleaning)
+            {
+                led_port_on(i);
+                continue ;
+            }
             else if(mbfr.run_status_get == 0 && is_auto_control_ex() == 1)  //自动启停模式下的关机 
             {
                 led_profile_t led_profile_temp = {   
