@@ -39,6 +39,7 @@ tmosEvents task_10ms(tmosTaskID task_id, tmosEvents events) {
     mb_turn_in_handle();
     comp_auto_control_impl();
     MB_Slave_Poll();
+    adc_handle();
 
     tmos_start_task(task_10ms_id, USER_EVT_1, MS1_TO_SYSTEM_TIME(10));
     return events ^ USER_EVT_1;
@@ -56,6 +57,7 @@ tmosEvents task_20ms(tmosTaskID task_id, tmosEvents events) {
 
 tmosEvents task_50ms(tmosTaskID task_id, tmosEvents events) {
   if (events & USER_EVT_1) {
+
     tmos_start_task(task_50ms_id, USER_EVT_1, MS1_TO_SYSTEM_TIME(50));
     return events ^ USER_EVT_1;
   }
@@ -70,7 +72,6 @@ tmosEvents task_100ms(tmosTaskID task_id, tmosEvents events) {
 
     timing_handle();
     _mb_handle();
-    adc_handle();
 
     ble_pair_without_password_fsm();
     ble_rc_tick();
