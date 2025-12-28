@@ -40,12 +40,7 @@ void led_engine_init(void)
 
 void led_engine_set_profile(uint8_t idx, const led_profile_t *p)
 {
-    if (idx < g_led_num) {
-        g_leds[idx].state = ST_IDLE;
-        g_leds[idx].tick_start = get_tick();
-        g_leds[idx].cnt = 0;
-        memcpy(&g_led_profiles[idx], p, sizeof(led_profile_t));
-    }
+    memcpy(&g_led_profiles[idx], p, sizeof(led_profile_t));
 }
 
 void led_engine_set_count(uint8_t idx, uint16_t short_count,uint16_t long_count)
@@ -95,8 +90,26 @@ void led_engine_poll(void)
                 led_port_on(i);
                 continue ;
             }
+            else if(mbfr.run_status_get == 0 && is_auto_control_ex() == 1)  //自动启停模式下的关机 
+            {
+                led_profile_t led_profile_temp = {   
+                    .short_cnt = 1, 
+                    .long_cnt = 0,
+                    .short_cycle_ms = 1200, 
+                    .long_cycle_ms = 0,
+                    .idle_ms = 0};
+                led_engine_set_profile(i,&led_profile_temp);
+                led_engine_set_count(i,1, 0);
+            }
             else if(mbfr.oilrate > 0x00)
             {
+                led_profile_t led_profile_temp = {   
+                    .short_cnt = 1, 
+                    .long_cnt = 0,
+                    .short_cycle_ms = 400, 
+                    .long_cycle_ms = 0,
+                    .idle_ms = 0};
+                led_engine_set_profile(i,&led_profile_temp);
                 led_engine_set_count(i,1, 0);
             }
             else
