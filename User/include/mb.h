@@ -14,7 +14,7 @@ typedef struct {
   u16 vol;            /* 实时电压 */
   u16 fanspd;         /* 实时风速 */
   u16 fanvol;         /* 实时风扇电压 */
-  i16 temp_shell;     /* 实时壳体温度 */
+  u16 temp_shell;     /* 实时壳体温度 */
   u16 ignition_power; /* 实时点火塞功率 */
   u16 ignition_curr;  /* 实时点火塞电流 */
   u8 oilrate;         /* 实时油泵速率 */

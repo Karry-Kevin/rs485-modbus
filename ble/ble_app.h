@@ -86,7 +86,7 @@ typedef struct {
   u8 temp_set;        /* 当前设定温度 */
   u8 oilpump_rate;    /* 当前泵油频率 */
   u8 oil_remaining;   /* 剩余油量 */
-  i16 temp_shell;     /* 火焰传感器温度 */
+  u16 temp_shell;     /* 火焰传感器温度 */
   u16 temp_inside;    /* 水暖内腔温度 */
   u16 temp_water;     /* 水温 温度 */
   u16 cur_waterpump;  /* 水泵工作电流 */
