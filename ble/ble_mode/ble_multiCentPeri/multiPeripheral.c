@@ -1094,7 +1094,7 @@ void Rec_OTA_IAP_DataDeal(void) {
         }
 
         OTA_IAP_SendCMDDealSta(SUCCESS);
-      } else {
+      } else if (get_ota_type() == OTA_CODE){
         /* 当前是ImageA，直接编程 */
         status = FLASH_ROM_WRITE(OpAdd, iap_rec_data.program.buf,
                                  (uint16_t)OpParaDataLen);
@@ -1214,15 +1214,25 @@ void Rec_OTA_IAP_DataDeal(void) {
 
       send_buf[7] = CHIP_ID & 0xFF;
       send_buf[8] = (CHIP_ID >> 8) & 0xFF;
+
+      /* 有需要再增加 */
+      send_buf[ 9] = 0x16;
+      send_buf[10] = 0x00;
+      send_buf[11] = 0x00;
+      send_buf[12] = 0x00;  //SPI_Flash_Read_JEDEC_ID
       /* 有需要再增加 */
       // if (iap_rec_data.info.buf[0] == 2) {
       //   set_ota_type(2);
       //   PRINT("set img update");
       // } else
-      if (iap_rec_data.info.buf[0] == 3) {
-        set_ota_type(3);
-        // PRINT("set voice update");
-      } else {
+      // if (iap_rec_data.info.buf[0] == 3) {
+      //   set_ota_type(3);
+      //   // PRINT("set voice update");
+      // } else {
+      //   set_ota_type(1);
+      //   // PRINT("set code update");
+      // }
+      if (iap_rec_data.info.buf[0] == OTA_CODE) {
         set_ota_type(1);
         // PRINT("set code update");
       }
