@@ -41,8 +41,8 @@ void ble_frame_process(const u8 *data, size_t len) {
         else if (flash.temp_set < fore_temp)
           WT588F_Play_Index(4);
         // break;
-      // } else if (ftr->run_status_set == 0xA1) {  // 清理模式
-      //   mb_clean();
+      } else if (ftr->run_status_set == 0xA1) {  // 清理模式
+        mb_clean();
       } else if (ftr->run_status_set == 0xAB) {  // 通风模式
         mb_only_fan();
       } else if (ftr->run_status_set == 0x50) {  // 燃油百分比复位
