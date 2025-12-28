@@ -786,10 +786,10 @@ void comp_auto_control_impl(void) {  // ON
   last_error = get_error();
   if (_auto_control_ex == 0) return;
 
-  if (HJ_Temperature >= flash.temp_set + 1) {
+  if (get_temp_env() >= flash.temp_set + 1) {
     comp_power_auto_off();
   }
-  if (HJ_Temperature <= flash.temp_set - AUTO_CONTROL_SENSETIVITY) {
+  if (get_temp_env() <= flash.temp_set - AUTO_CONTROL_SENSETIVITY) {
     comp_power_auto_on();
   }
 }
