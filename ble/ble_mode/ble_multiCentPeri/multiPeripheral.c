@@ -1070,36 +1070,41 @@ void Rec_OTA_IAP_DataDeal(void) {
       OpAdd += IMAGE_A_SIZE;
 
       // PRINT("IAP_PROM: %08x len:%d \r\n", (int)OpAdd, (int)OpParaDataLen);
-      if (get_ota_type() == OTA_VOICE) {
-        tmos_memcpy(&block_buf[block_buf_len], iap_rec_data.program.buf,
-                    OpParaDataLen);
-        block_buf_len += OpParaDataLen;
-        if (block_buf_len >= WT588E_DATA_UNIT) {
-          if (flag_ota_voice_data) {
-            flag_ota_voice_data = 0x00;
-            wt588e.change_all_data_start(&wt588e);
-            wt588e.delay_ms(30);
-          }
-          wt588e.delay_ms(16);
-          if (wt588e.change_pack_start(
-                  &wt588e))  // 语音数据更换一个包的开始命令
-          {
-            wt588e.delay_ms(1);
-            wt588e.change_pack_send(&wt588e, block_buf, WT588E_DATA_UNIT);
-          }
-          tmos_memcpy(block_buf, &block_buf[WT588E_DATA_UNIT],
-                      block_buf_len - WT588E_DATA_UNIT);
-          block_buf_len -= WT588E_DATA_UNIT;
-          prom_addr += WT588E_DATA_UNIT;
-        }
+      // if (get_ota_type() == OTA_VOICE) {
+      //   tmos_memcpy(&block_buf[block_buf_len], iap_rec_data.program.buf,
+      //               OpParaDataLen);
+      //   block_buf_len += OpParaDataLen;
+      //   if (block_buf_len >= WT588E_DATA_UNIT) {
+      //     if (flag_ota_voice_data) {
+      //       flag_ota_voice_data = 0x00;
+      //       wt588e.change_all_data_start(&wt588e);
+      //       wt588e.delay_ms(30);
+      //     }
+      //     wt588e.delay_ms(16);
+      //     if (wt588e.change_pack_start(
+      //             &wt588e))  // 语音数据更换一个包的开始命令
+      //     {
+      //       wt588e.delay_ms(1);
+      //       wt588e.change_pack_send(&wt588e, block_buf, WT588E_DATA_UNIT);
+      //     }
+      //     tmos_memcpy(block_buf, &block_buf[WT588E_DATA_UNIT],
+      //                 block_buf_len - WT588E_DATA_UNIT);
+      //     block_buf_len -= WT588E_DATA_UNIT;
+      //     prom_addr += WT588E_DATA_UNIT;
+      //   }
 
-        OTA_IAP_SendCMDDealSta(SUCCESS);
-      } else if (get_ota_type() == OTA_CODE){
+      //   OTA_IAP_SendCMDDealSta(SUCCESS);
+      // } else 
+      if (get_ota_type() == OTA_CODE){
         /* 当前是ImageA，直接编程 */
         status = FLASH_ROM_WRITE(OpAdd, iap_rec_data.program.buf,
                                  (uint16_t)OpParaDataLen);
         if (status) PRINT("IAP_PROM err \r\n");
         OTA_IAP_SendCMDDealSta(status);
+      }
+      else
+      {
+        OTA_IAP_SendCMDDealSta(FAILURE);
       }
 
       break;
