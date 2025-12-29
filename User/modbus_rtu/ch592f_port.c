@@ -218,7 +218,7 @@ int8_t mb_reg_modify_addr(uint16_t val)
 }
 
 
-modbus_reg_t mb_reg_table[] =
+static modbus_reg_t mb_reg_table[] =
 {
     {.addr = 0x01,.value = 0x00,.func = mb_reg_power_onoff},
     {.addr = 0x02,.value = 0x00,.func = mb_reg_mode},
@@ -232,7 +232,11 @@ modbus_reg_t mb_reg_table[] =
     {.addr = 0x0B,.value = 0x00,.func = NULL},
     {.addr = 0x0C,.value = 0x00,.func = NULL},
     {.addr = 0x0D,.value = 0x00,.func = NULL},
+    {.addr = 0x0E,.value = 0x00,.func = NULL},
+    {.addr = 0x0F,.value = 0x00,.func = NULL},
+    {.addr = 0x10,.value = 0x00,.func = NULL},
 };
+
 #define MB_REG_TABLE_SIZE (sizeof(mb_reg_table)/sizeof(mb_reg_table[0]))
 
 int16_t get_index(uint16_t addr)
@@ -247,6 +251,8 @@ int16_t get_index(uint16_t addr)
     }
     return -1;
 }
+
+
 int8_t mb_reg_func(int16_t index,uint16_t val)
 {
     if(index < 0x00)
@@ -277,7 +283,21 @@ void set_mb_value_by_index_1byte(int16_t index,uint8_t value)
     mb_reg_table[index].value = 0x00;   //清除最高位
     mb_reg_table[index].value |= value;
 }
+int8_t mb_reg_func_is_null(uint16_t addr)
+{
+    int16_t index = get_index(addr);
+    if(index < 0x00)
+    {
+        return false;
+    }
 
+    if(mb_reg_table[index].func == NULL)
+    {
+        return true;
+    }
+
+    return false;
+}
 uint8_t get_mb_value(uint16_t addr,uint16_t* value)
 {
     if (value == NULL) return false;
@@ -322,12 +342,16 @@ void set_mb_reg_all(void)
     set_mb_value(0x03,flash.temp_set);
     set_mb_value(0x04,(mbfr.oilrate > 0x00)? 0x01 : 0x00);
     set_mb_value(0x08,flash.modebus_addr);
+
     set_mb_value(0x09,mbfr.run_status_get);
     set_mb_value(0x0A,get_error());
     set_mb_value(0x0B,mbfr.vol);
     set_mb_value(0x0C,mbfr.temp_shell);
-    set_mb_value_1byte(0x0D,get_temp_env());
-    
+    // set_mb_value_1byte(0x0D,get_temp_env());
+    set_mb_value(0x0D,get_temp_env());
+    set_mb_value(0x0E,flash.temp_type == TEMP_TYPE_AUTO ? 0x01:0x02);
+    set_mb_value(0x0F,flash.temp_set);
+    set_mb_value(0x10,mbfr.oilrate);
 }
 
 

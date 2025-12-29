@@ -38,6 +38,7 @@ uint8_t get_mb_value(uint16_t addr,uint16_t* value);
 uint8_t set_mb_value(uint16_t addr,uint16_t value);
 void set_mb_reg_all(void);
 uint8_t modbus_get_addr(void);
+int8_t mb_reg_func_is_null(uint16_t addr);
 //-----------------------------------------------------------
 
 

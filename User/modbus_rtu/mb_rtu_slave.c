@@ -34,54 +34,6 @@ static void SlaveReply(uint8_t *p, uint16_t len)
     // MB_Port_SetRxMode();                // 回接收态
 }
 
-static void _03_resp_simple(uint16_t addr,uint16_t val)
-{
-    uint16_t num = 0x01;
-    txBuf[0] = modbus_get_addr();
-    txBuf[2] = (addr>>8) & 0xFF;                          
-    txBuf[3] = addr & 0xFF;
-
-    num = 0x01;
-    txBuf[1] = 2+ num * 2;
-    // get_mb_value(addr,&val);
-    txBuf[4 + (num-1) * 2]     = val >> 8;
-    txBuf[4 + (num-1) * 2 + 1] = val & 0xFF;  
-    uint16_t crc = crc16(txBuf, 4 + num * 2);
-    txBuf[4 + num * 2]     = crc & 0xFF;
-    txBuf[4 + num * 2 + 1] = crc >> 8;
-    SlaveReply(txBuf, 4 + num * 2 + 2);
-}
-
-#if 0
-static int8_t _03_resp(uint16_t addr,uint8_t num)
-{
-    if((2+num*2) > (254>sizeof(txBuf)?sizeof(txBuf):254))
-    {
-        return false;
-    }
-    uint16_t val = 0x00;
-    txBuf[0] = modbus_get_addr();
-    txBuf[2] = (addr>>8) & 0xFF;                          
-    txBuf[3] = addr & 0xFF;
-
-    txBuf[1] = num * 2;  //num * 2
-    for (uint16_t i = 0; i < num; ++i)
-    {
-        if(get_mb_value(addr+i,&val) == false)
-        {
-            return false;
-        }
-        txBuf[4 + i * 2]     = val >> 8;
-        txBuf[4 + i * 2 + 1] = val & 0xFF;
-    }
-    uint16_t crc = crc16(txBuf, 4 + num * 2);
-    txBuf[4 + num * 2]     = crc & 0xFF;
-    txBuf[4 + num * 2 + 1] = crc >> 8;
-    SlaveReply(txBuf, 4 + num * 2 + 2);
-
-    return true;
-}
-#else
 static int8_t _03_resp(uint8_t fun,uint16_t addr,uint8_t num)   //标准的modbus
 {
     if((num*2) > (254>sizeof(txBuf)?sizeof(txBuf):254))
@@ -98,6 +50,12 @@ static int8_t _03_resp(uint8_t fun,uint16_t addr,uint8_t num)   //标准的modbu
         {
             return false;
         }
+
+        if(mb_reg_func_is_null(addr+i) != true)   //协议要求，分隔开写 与 读
+        {
+            return false;
+        }
+
         txBuf[3 + i * 2]     = val >> 8;
         txBuf[3 + i * 2 + 1] = val & 0xFF;
     }
@@ -108,8 +66,8 @@ static int8_t _03_resp(uint8_t fun,uint16_t addr,uint8_t num)   //标准的modbu
 
     return true;
 }
-#endif
 
+#if 0
 static int8_t _06_resp_simple(uint8_t fun,uint16_t addr,uint16_t val)
 {
     txBuf[0] = modbus_get_addr();
@@ -123,7 +81,7 @@ static int8_t _06_resp_simple(uint8_t fun,uint16_t addr,uint16_t val)
     txBuf[7] = crc >> 8;
     SlaveReply(txBuf, 8);
 }
-
+#endif
 
 enum
 {
@@ -182,96 +140,7 @@ static void MB_Slave_Parse(void)
     uint16_t addr = (rxBuf[2] << 8) | rxBuf[3];
     uint16_t reg_num  = (rxBuf[4] << 8) | rxBuf[5];
 
-#if 0   //黄总协议上的
-    if(fn == 0x03)
-    {
-        uint16_t val;
-        int8_t flag;
-
-        flag = get_mb_value(addr,&val);
-        if(flag != true)
-        {
-            error_resp(fn,MB_ERROR_ILLEGAL_DATA_ADDRESS);           
-            return;
-        }
-
-        _03_resp_simple(addr,val);
-    }
-    else if(fn == 0x06)
-    {
-        uint16_t val;
-        int8_t flag;
-        int16_t index = get_index(addr);
-
-        if(index < 0x00)
-        {
-            error_resp(fn,MB_ERROR_ILLEGAL_DATA_ADDRESS);           
-            return;
-        }
-
-        // if(index >= 0x09)   //协议特殊点
-        // {
-        //     error_resp(fn,MB_ERROR_ILLEGAL_DATA_ADDRESS);           
-        //     return;
-        // }
-
-        val = rxBuf[4] << 8 | rxBuf[5];
-        flag = mb_reg_func(index,val);
-
-        if(flag == -2)  //表中非写的命令--读的命令
-        {
-            error_resp(fn,MB_ERROR_ILLEGAL_DATA_ADDRESS);           
-            return;
-        }
-
-        // if(addr == 0x08 && flag != true)    //这个是否要保留
-        // {
-        //     _03_resp_simple(addr,0x04);
-        // }
-        // else 
-        if(flag == false)
-        {
-            error_resp(fn,MB_ERROR_ILLEGAL_DATA_VALUE); 
-            return;          
-        }
-        // else
-        // {
-        //     _06_resp_simple(fn,addr,val);
-        //     return;
-        // }
-    }
-    else if(fn == 23)
-    {
-        uint16_t val;
-        uint8_t flag;
-        uint16_t num = 0x01;
-        txBuf[0] = modbus_get_addr();
-        txBuf[2] = rxBuf[2];                          
-        txBuf[3] = rxBuf[3];
-
-        if(addr == 0x9D)
-        {
-            num = 0x05;
-            txBuf[1] = 2+ num * 2;
-            for (uint16_t i = 0; i < num; ++i)
-            {
-                get_mb_value(0x09+i,&val);
-                txBuf[4 + i * 2]     = val >> 8;
-                txBuf[4 + i * 2 + 1] = val & 0xFF;
-            }
-            uint16_t crc = crc16(txBuf, 4 + num * 2);
-            txBuf[4 + num * 2]     = crc & 0xFF;
-            txBuf[4 + num * 2 + 1] = crc >> 8;
-            SlaveReply(txBuf, 4 + num * 2 + 2);
-        }
-        else
-        {
-            error_resp(fn,MB_ERROR_ILLEGAL_DATA_ADDRESS);           
-            return ;
-        }
-
-    }
-#else   //标准的modbus
+    //标准的modbus
     if(fn == 0x03)
     {
         if(reg_num < 0x01 || reg_num > 125)
@@ -319,7 +188,6 @@ static void MB_Slave_Parse(void)
             return;
         }
     }
-#endif
 }
 
 /* 接收状态机 */
