@@ -272,6 +272,12 @@ void set_mb_value_by_index(int16_t index,uint16_t value)
     mb_reg_table[index].value = value;
 }
 
+void set_mb_value_by_index_1byte(int16_t index,uint8_t value)
+{
+    mb_reg_table[index].value = 0x00;   //清除最高位
+    mb_reg_table[index].value |= value;
+}
+
 uint8_t get_mb_value(uint16_t addr,uint16_t* value)
 {
     if (value == NULL) return false;
@@ -294,6 +300,20 @@ uint8_t set_mb_value(uint16_t addr,uint16_t value)
     }
     return false;
 }
+
+uint8_t set_mb_value_1byte(uint16_t addr,uint8_t value)
+{
+    int16_t index = get_index(addr);
+    if(index >= 0x00)
+    {
+        set_mb_value_by_index_1byte(index,value);
+        return true;
+    }
+    return false;
+}
+
+
+
 #include "mb.h"
 void set_mb_reg_all(void)
 {
@@ -306,7 +326,8 @@ void set_mb_reg_all(void)
     set_mb_value(0x0A,get_error());
     set_mb_value(0x0B,mbfr.vol);
     set_mb_value(0x0C,mbfr.temp_shell);
-    set_mb_value(0x0D,get_temp_env());
+    set_mb_value_1byte(0x0D,get_temp_env());
+    
 }
 
 

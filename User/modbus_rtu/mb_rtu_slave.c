@@ -52,6 +52,7 @@ static void _03_resp_simple(uint16_t addr,uint16_t val)
     SlaveReply(txBuf, 4 + num * 2 + 2);
 }
 
+#if 0
 static int8_t _03_resp(uint16_t addr,uint8_t num)
 {
     if((2+num*2) > (254>sizeof(txBuf)?sizeof(txBuf):254))
@@ -80,6 +81,34 @@ static int8_t _03_resp(uint16_t addr,uint8_t num)
 
     return true;
 }
+#else
+static int8_t _03_resp(uint8_t fun,uint16_t addr,uint8_t num)   //标准的modbus
+{
+    if((num*2) > (254>sizeof(txBuf)?sizeof(txBuf):254))
+    {
+        return false;
+    }
+    uint16_t val = 0x00;
+    txBuf[0] = modbus_get_addr();
+    txBuf[1] = fun;  
+    txBuf[2] = num * 2;  
+    for (uint16_t i = 0; i < num; ++i)
+    {
+        if(get_mb_value(addr+i,&val) == false)
+        {
+            return false;
+        }
+        txBuf[3 + i * 2]     = val >> 8;
+        txBuf[3 + i * 2 + 1] = val & 0xFF;
+    }
+    uint16_t crc = crc16(txBuf, 3 + num * 2);
+    txBuf[3 + num * 2]     = crc & 0xFF;
+    txBuf[3 + num * 2 + 1] = crc >> 8;
+    SlaveReply(txBuf, 3 + num * 2 + 2);
+
+    return true;
+}
+#endif
 
 static int8_t _06_resp_simple(uint8_t fun,uint16_t addr,uint16_t val)
 {
@@ -211,7 +240,7 @@ static void MB_Slave_Parse(void)
         //     return;
         // }
     }
-    else if(fn == 0x23)
+    else if(fn == 23)
     {
         uint16_t val;
         uint8_t flag;
@@ -251,7 +280,7 @@ static void MB_Slave_Parse(void)
             return;
         }
 
-        if(_03_resp(addr,reg_num) == false)
+        if(_03_resp(fn,addr,reg_num) == false)
         {
             error_resp(fn,MB_ERROR_ILLEGAL_DATA_ADDRESS);           
             return;
@@ -285,7 +314,8 @@ static void MB_Slave_Parse(void)
         }
         else
         {
-            _06_resp_simple(fn,addr,val);
+            // _06_resp_simple(fn,addr,val);
+            SlaveReply(rxBuf, 8);   //整帧回显
             return;
         }
     }
