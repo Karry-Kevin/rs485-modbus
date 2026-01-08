@@ -1,6 +1,7 @@
 // led_engine.c
 #include "led_engine.h"
 #include "led_port.h"
+#include "string.h"
 
 extern void led_port_on(uint8_t idx);
 extern void led_port_off(uint8_t idx);
@@ -51,13 +52,41 @@ void led_engine_set_count(uint8_t idx, uint16_t short_count,uint16_t long_count)
 
 #include "main.h"
 static uint8_t last_errorindex = 0x00;
+static uint32_t temp_tick = 0x00;
+static uint8_t flag = 0x00;
+
+static uint32_t temp_tick2 = 0x00;
+static uint8_t flag2 = 0x00;
 void led_engine_poll(void)
 {
     uint32_t now = get_tick();
+    if(mbfr.run_status_get == TASK_IdleMode && mbfr.oilrate > 0x00) //手动泵油--交替闪烁
+    {
+        if(is_timeout(now, temp_tick, 500)) //每500ms切换一次
+        {
+            temp_tick = now;
+            flag = !flag;
+            if(flag)
+            {
+                led_port_on(LED_ID_RUN);
+                led_port_off(LED_ID_ERROR);
+
+            }
+            else
+            {
+                led_port_off(LED_ID_RUN);
+                led_port_on(LED_ID_ERROR);
+            }
+        }
+        return ;
+    }
+    
+
     for (uint8_t i = 0; i < g_led_num; i++) {
         led_profile_t *p = &g_led_profiles[i];
         led_run_t           *r = &g_leds[i];
         uint32_t elapsed = now - r->tick_start;
+
         if(i == LED_ID_ERROR)
         {
             uint8_t error_code = get_error();
@@ -77,6 +106,7 @@ void led_engine_poll(void)
                 }
                 r[i].state = ST_IDLE;
             }
+
             if(error_code == 0x00)
             {
                 led_port_off(i);
@@ -100,22 +130,38 @@ void led_engine_poll(void)
                 led_profile_t led_profile_temp = {   
                     .short_cnt = 1, 
                     .long_cnt = 0,
-                    .short_cycle_ms = 1200, 
+                    .short_cycle_ms = 1000, 
                     .long_cycle_ms = 0,
                     .idle_ms = 0};
                 led_engine_set_profile(i,&led_profile_temp);
                 led_engine_set_count(i,1, 0);
             }
-            else if(mbfr.oilrate > 0x00)
+            // else if(mbfr.run_status_get == TASK_IdleMode && mbfr.oilrate > 0x00)
+            // {
+
+
+            // }
+            else if(get_error() == 0x00)
             {
-                led_profile_t led_profile_temp = {   
-                    .short_cnt = 1, 
-                    .long_cnt = 0,
-                    .short_cycle_ms = 400, 
-                    .long_cycle_ms = 0,
-                    .idle_ms = 0};
-                led_engine_set_profile(i,&led_profile_temp);
-                led_engine_set_count(i,1, 0);
+                if(flag2)       //100：900
+                {
+                    if(is_timeout(now, temp_tick2, 100))
+                    {
+                        temp_tick2 = now;
+                        flag2 = !flag2;
+                        led_port_off(LED_ID_RUN);
+                    }
+                }
+                else
+                {
+                    if(is_timeout(now, temp_tick2, 900))
+                    {
+                        temp_tick2 = now;
+                        flag2 = !flag2;
+                        led_port_on(LED_ID_RUN);
+                    }
+                }
+                continue;
             }
             else
             {

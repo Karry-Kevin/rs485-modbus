@@ -43,4 +43,10 @@
 
 #include "drv_wt588e.h"
 
+
+static inline int is_timeout(uint32_t now, uint32_t last, uint32_t dt)
+{
+    return (uint32_t)(now - last) >= dt;
+}
+
 #endif /* USER_INCLUDE_MAIN_H_ */
